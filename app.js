@@ -40,6 +40,7 @@ app.use((req, res, next) => {
     cart: req.path.startsWith('/cart'),
     projects: req.path.startsWith('/projects'),
     orders: req.path.startsWith('/orders'),
+    sales: req.path.startsWith('/sales'),
   };
   // The tabs inside Manage (views/partials/admin-tabs.hbs).
   res.locals.adminTab = {
@@ -62,6 +63,7 @@ app.use('/sellers', requireLogin, require('./routes/sellers'));
 app.use('/cart', requireRole('Contractor'), require('./routes/cart'));
 app.use('/projects', requireRole('Contractor'), require('./routes/projects'));
 app.use('/orders', requireRole('Contractor'), require('./routes/orders'));
+app.use('/sales', requireRole('Supplier', 'Rental'), require('./routes/sales'));
 // Admin tools (the Manage tab). loadAdminCounts: the numbers on the tabs
 // (/categories/manage gets them in the line above the categories router).
 app.use('/admin', requireRole('Admin'), loadAdminCounts);

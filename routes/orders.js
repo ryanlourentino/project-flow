@@ -3,9 +3,7 @@
 const express = require('express');
 const db = require('../db');
 const { countCart, loadCartRows, groupCart, problemFor } = require('../lib/cart');
-const {
-  checkPeriod, dayNumber, isoDay, rentalDays, lineCents, rentalBasis,
-} = require('../lib/orders');
+const { checkPeriod, savedLine, CONTACT_SHARED } = require('../lib/orders');
 const { notify } = require('../lib/notify');
 
 const router = express.Router();
@@ -191,8 +189,10 @@ router.get('/', safe(async (req, res) => {
 // READ: one order with its lines (only the Contractor's own orders).
 router.get('/:id(\\d+)', safe(async (req, res) => {
   const [found] = await db.execute(
-    `SELECT po.order_id, po.ordered_at, po.order_status, po.total_value, po.delivery_address, po.note, po.planned_date,
-            u.user_id AS seller_id, u.company_name AS seller_name, u.account_type AS seller_type, p.proj_name
+    `SELECT po.order_id, po.ordered_at, po.answered_at, po.order_status, po.total_value, po.delivery_address, po.note,
+            po.planned_date, po.seller_note,
+            u.user_id AS seller_id, u.company_name AS seller_name, u.account_type AS seller_type,
+            u.email AS seller_email, u.phone AS seller_phone, p.proj_name
        FROM PurchaseOrders po
        JOIN Users u ON u.user_id = po.seller_id
        LEFT JOIN Projects p ON p.proj_id = po.proj_id
@@ -208,14 +208,8 @@ router.get('/:id(\\d+)', safe(async (req, res) => {
       ORDER BY i.item_name`,
     [found[0].order_id]
   );
-  res.render('orders/show', { title: `Order #${found[0].order_id}`, order: found[0], lines: lines.map(withLineTotal) });
+  const order = { ...found[0], contactShared: CONTACT_SHARED.includes(found[0].order_status) };
+  res.render('orders/show', { title: `Order #${order.order_id}`, order, lines: lines.map(savedLine) });
 }));
-
-// The money for one saved order line (rentals: from their dates).
-function withLineTotal(line) {
-  if (!Number(line.is_rentable)) return { ...line, lineTotal: lineCents(line) / 100 };
-  const days = rentalDays(dayNumber(isoDay(line.rent_start)), dayNumber(isoDay(line.rent_end)));
-  return { ...line, isRental: true, days, basis: rentalBasis(line.unit, days), lineTotal: lineCents(line, days) / 100 };
-}
 
 module.exports = router;

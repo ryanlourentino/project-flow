@@ -1,0 +1,47 @@
+<div id="sale-list">
+  <div class="d-flex flex-wrap gap-2 mb-3" hx-target="#sale-list" hx-swap="outerHTML">
+    {{#each filters}}
+    <button type="button" class="btn btn-sm {{#if active}}btn-dark{{else}}btn-outline-dark{{/if}}"
+            hx-get="/sales?filter={{key}}" hx-push-url="true">{{label}} ({{count}})</button>
+    {{/each}}
+  </div>
+
+  {{#if orders.length}}
+  <div class="card shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr class="small text-uppercase text-nowrap">
+            <th class="ps-3">Order</th>
+            <th>Buyer</th>
+            <th>Deliver to</th>
+            <th class="text-end">Products</th>
+            <th class="text-end">Total</th>
+            <th class="pe-3">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each orders}}
+          <tr>
+            <td class="ps-3 text-nowrap">
+              <a href="/sales/{{order_id}}" class="fw-medium">#{{order_id}}</a>
+              <div class="small text-muted">{{date ordered_at}}</div>
+            </td>
+            <td>{{buyer_name}}<div class="small text-muted">{{proj_name}}</div></td>
+            <td class="small">{{delivery_address}}</td>
+            <td class="text-end">{{line_count}}</td>
+            <td class="text-end fw-semibold text-nowrap">{{money total_value}}</td>
+            <td class="pe-3 text-nowrap">
+              {{#if isNew}}<a href="/sales/{{order_id}}" class="badge rounded-pill text-bg-dark fw-normal">New: answer</a>
+              {{else}}<span class="badge rounded-pill badge-status fw-normal">{{order_status}}</span>{{/if}}
+            </td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {{else}}
+  <p class="text-muted">No orders here yet.</p>
+  {{/if}}
+</div>

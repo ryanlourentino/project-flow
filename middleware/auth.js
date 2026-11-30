@@ -23,6 +23,7 @@ async function loadUser(req, res, next) {
   res.locals.isSeller = false;
   res.locals.isBuyer = false;
   res.locals.cartCount = 0;
+  res.locals.newSalesCount = 0;
 
   const id = Number(req.signedCookies[SESSION_COOKIE]);
   if (!Number.isInteger(id) || id <= 0) return next();
@@ -45,6 +46,12 @@ async function loadUser(req, res, next) {
         const [[{ line_count: lineCount }]] = await db.execute(
           'SELECT COUNT(*) AS line_count FROM CartItems WHERE buyer_id = ?', [rows[0].user_id]);
         res.locals.cartCount = Number(lineCount);
+      }
+      if (res.locals.isSeller) {
+        // The number on the seller's Orders tab: new orders waiting for an answer.
+        const [[{ waiting }]] = await db.execute(
+          "SELECT COUNT(*) AS waiting FROM PurchaseOrders WHERE seller_id = ? AND order_status = 'Pending'", [rows[0].user_id]);
+        res.locals.newSalesCount = Number(waiting);
       }
     }
     next();
