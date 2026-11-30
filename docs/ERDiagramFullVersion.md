@@ -133,9 +133,11 @@ erDiagram
         string delivery_address "MVP - Project Site Address When Ordered"
         date order_date "MVP - Date Placed"
         datetime ordered_at "MVP - Date and Time Placed"
+        datetime answered_at "MVP - When the Seller Answered"
         string order_status "MVP - Pending/Accepted/Dispatched/Delivered/On site/Returned/Declined/Cancelled"
         float total_value "MVP - Order Value for Commission"
         string note "MVP - Contractor's Note to the Seller"
+        string seller_note "MVP - Seller's Message to the Contractor"
         date planned_date "MVP - Delivery Date Planned by the Seller"
     }
 
