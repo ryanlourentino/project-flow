@@ -19,6 +19,7 @@ change is a numbered SQL file in `db/init/`, so a fresh database gets the same s
 | 9 | CartItems | Added `rent_start`, `rent_end` (DATE, NULL for materials) | The Contractor chooses the rental period on the product page, so the cart already shows the real price; checkout copies the dates into OrderItems. | `16_cart_rental_dates.sql` |
 | 10 | PurchaseOrders | Added `answered_at` (DATETIME) and `seller_note` (VARCHAR(500)) | The seller answers an order line by line (partial accept): when they answered and their message to the Contractor (e.g. delivery time). | `17_order_answers.sql` |
 | 11 | RentalExtensions (new) | `extension_id`, line (`order_id`, `item_id` -> OrderItems), `old_end`, `new_end`, `extra_value`, `status` Pending/Accepted/Declined, `decline_reason`, `requested_at`, `answered_at` | A Contractor asks to keep a rented machine longer; the Rental partner accepts (end date moves, extra days added to the order total) or declines with a reason. A separate table keeps every request, also declined ones. | `18_rental_extensions.sql` |
+| 12 | Ratings (new) | `rating_id`, `order_id` (UNIQUE -> PurchaseOrders), `seller_id` (-> Users), `contractor_id` (-> Contractors), `stars` 1-5 (CHECK), `comment`, `created_at`, `updated_at` | The proposal's Supplier Scoring Engine: after an order is Delivered or Returned the Contractor rates the seller; the average is shown on the seller page and next to every offer. `seller_id` is copied from the order so averages need no JOIN. | `19_ratings.sql` |
 
 **Notifications** (already in the MVP ERD) is now used: the app writes a message to a seller when the Admin approves or
 rejects them, removes one of their listings, or approves, renames, merges or removes a product they added.
@@ -35,7 +36,8 @@ similar rows 205, 206 and 251.
 demo offers from 21 Suppliers and all 27 Rental partners with made-up sample descriptions (`07_demo_listings.sql`),
 3 demo projects for the demo Contractor (`10_demo_projects.sql`), made-up ISO certificates marked "(demo)" for about
 70% of Suppliers, who are then 'Approved' (`11_demo_certifications.sql`), and for the Admin pages 6 more certificates
-"waiting for review" plus 3 seller-added "New" products with their listings (`13_admin_review.sql`).
+"waiting for review" plus 3 seller-added "New" products with their listings (`13_admin_review.sql`), and 2 to 6 finished
+orders with a rating for every seller with products (`20_demo_ratings.sql`, orders marked `source_transaction_id` D0000001...).
 
 ---
 

@@ -105,6 +105,17 @@ erDiagram
     }
 
     %% Bridge Table for Order Line Items
+    Ratings {
+        int rating_id PK "MVP - Unique ID"
+        int order_id FK "MVP - Rated Order (one rating per order)"
+        int seller_id FK "MVP - Rated Supplier/Rental Partner"
+        int contractor_id FK "MVP - Rated By"
+        int stars "MVP - 1 to 5 Stars"
+        string comment "MVP - Optional Comment"
+        datetime created_at "MVP - Rated On"
+        datetime updated_at "MVP - Changed On"
+    }
+
     RentalExtensions {
         int extension_id PK "MVP - Unique ID"
         int order_id FK "MVP - Order (with item_id: the rental line)"
@@ -184,6 +195,9 @@ erDiagram
     Users ||--o{ PurchaseOrders : "receives orders (MVP)"
     Listings |o--o{ OrderItems : "ordered as (MVP)"
     OrderItems ||--o{ RentalExtensions : "extended by (MVP)"
+    PurchaseOrders ||--o| Ratings : "rated by (MVP)"
+    Users ||--o{ Ratings : "receives ratings (MVP)"
+    Contractors ||--o{ Ratings : "gives ratings (MVP)"
 
     PurchaseOrders ||--o{ OrderItems : "contains (MVP)"
     
