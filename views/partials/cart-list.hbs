@@ -27,16 +27,33 @@
               <tr>
                 <td class="ps-3">
                   <a href="/items/{{item_id}}" class="fw-medium">{{item_name}}</a>
-                  <div class="small text-muted">Min. order {{min_order}} &middot; {{stock}} in stock</div>
+                  {{#if isRental}}<span class="badge rounded-pill badge-rental fw-normal">Rental</span>{{/if}}
+                  <div class="small text-muted">Min. order {{min_order}} &middot; {{stock}} {{#if isRental}}available{{else}}in stock{{/if}}</div>
+                  {{#if isRental}}
+                  {{!-- The rental period: a change saves the dates (the row's inputs are sent together). --}}
+                  <div class="d-flex flex-wrap align-items-center gap-1 mt-1 small">
+                    <input type="date" name="rent_start" value="{{period.startText}}" min="{{period.min}}" required
+                           class="form-control form-control-sm" style="width: 8.25rem" aria-label="Rental start of {{item_name}}"
+                           hx-put="/cart/{{cart_item_id}}" hx-trigger="change" hx-include="closest tr">
+                    <span class="text-muted">to</span>
+                    <input type="date" name="rent_end" value="{{period.endText}}" min="{{period.min}}" required
+                           class="form-control form-control-sm" style="width: 8.25rem" aria-label="Rental end of {{item_name}}"
+                           hx-put="/cart/{{cart_item_id}}" hx-trigger="change" hx-include="closest tr">
+                  </div>
+                  {{/if}}
                   {{#if problem}}<div class="small text-danger fw-semibold">{{problem}}</div>{{/if}}
                 </td>
                 <td class="text-end text-nowrap">{{money price}} <span class="small text-muted">/ {{unit}}</span></td>
                 <td class="text-center">
                   <input type="number" name="quantity" value="{{quantity}}" min="{{min_order}}" max="{{stock}}" step="1"
                          class="form-control form-control-sm mx-auto" style="width: 6rem" aria-label="Quantity of {{item_name}}"
-                         hx-put="/cart/{{cart_item_id}}" hx-trigger="change">
+                         hx-put="/cart/{{cart_item_id}}" hx-trigger="change" hx-include="closest tr">
+                  {{#if isRental}}<div class="small text-muted">{{plural quantity "machine" "machines"}}</div>{{/if}}
                 </td>
-                <td class="text-end text-nowrap fw-semibold">{{money lineTotal}}</td>
+                <td class="text-end text-nowrap">
+                  <span class="fw-semibold">{{money lineTotal}}</span>
+                  {{#if isRental}}<div class="small text-muted">for {{basis}}</div>{{/if}}
+                </td>
                 <td class="pe-3 text-end">
                   <button type="button" class="btn btn-sm btn-outline-danger" hx-delete="/cart/{{cart_item_id}}"
                           aria-label="Remove {{item_name}}">Remove</button>
@@ -68,8 +85,10 @@
           </div>
           {{#if hasProblems}}
           <div class="alert alert-warning small py-2">Fix the items marked in red before ordering.</div>
+          <button type="button" class="btn btn-primary w-100 mb-2" disabled>Continue to checkout</button>
+          {{else}}
+          <a href="/orders/checkout" class="btn btn-primary w-100 mb-2">Continue to checkout</a>
           {{/if}}
-          <button type="button" class="btn btn-primary w-100 mb-2" disabled title="Ordering comes in the next assignment">Place order (coming soon)</button>
           <button type="button" class="btn btn-link btn-sm text-danger w-100"
                   hx-delete="/cart" hx-target="#cart" hx-swap="outerHTML"
                   hx-confirm="Remove everything from your cart?">Remove all</button>

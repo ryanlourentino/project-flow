@@ -1,0 +1,2 @@
+{{!-- New orders waiting for the seller's answer. oob=true: sent again after an answer (out-of-band swap). --}}
+<span id="sale-count" class="badge rounded-pill text-bg-dark ms-1{{#unless newSalesCount}} d-none{{/unless}}"{{#if oob}} hx-swap-oob="true"{{/if}}>{{newSalesCount}}</span>
