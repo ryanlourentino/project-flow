@@ -10,6 +10,7 @@ const { notify } = require('../lib/notify');
 
 const router = express.Router();
 const NOTE_MAX = 500;
+const COMMENT_MAX = 500; // Ratings.comment is VARCHAR(500)
 
 const moneyFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const moneyText = (cents) => moneyFormat.format(cents / 100);
@@ -216,9 +217,13 @@ async function loadOrder(contractorId, orderId) {
   const saved = attachExtensions(lines.map(savedLine), extensions);
   const isRental = saved.some((l) => l.isRental);
   const running = isRental && ['Accepted', 'On site'].includes(order.order_status);
+  const [ratings] = await db.execute(
+    'SELECT stars, comment, created_at, updated_at FROM Ratings WHERE order_id = ?', [order.order_id]);
   return {
     ...order,
     isRental,
+    rating: ratings[0], // undefined until the Contractor rates
+    canRate: ['Delivered', 'Returned'].includes(order.order_status), // only finished orders are rated
     contactShared: CONTACT_SHARED.includes(order.order_status),
     canCancel: order.order_status === 'Pending',
     canReceive: !isRental && ['Accepted', 'Dispatched'].includes(order.order_status),
@@ -234,12 +239,21 @@ async function loadOrder(contractorId, orderId) {
 async function renderOrder(req, res, orderId, opts = {}) {
   const order = await loadOrder(req.contractorId, orderId);
   if (!order) return res.send('<div class="alert alert-danger" role="alert">That order no longer exists.</div>');
-  res.render('partials/order-detail', { layout: false, ...orderView(order, opts.extendItem), message: opts.message, error: opts.error });
+  res.render('partials/order-detail', {
+    layout: false, ...orderView(order, opts.extendItem, opts.editRating, opts.typedRating), message: opts.message, error: opts.error,
+  });
 }
 
 // What the order template needs; the line being extended gets its form (earliest new end = the day after the end).
-function orderView(order, extendItem) {
+// The rating form is open when the order is finished and not rated yet, or when the Contractor clicks "Change".
+// typedRating: what was typed when something was wrong.
+function orderView(order, extendItem, editRating = false, typedRating = null) {
+  const current = typedRating || order.rating || {};
   return {
+    commentMax: COMMENT_MAX,
+    ratingForm: order.canRate && (!order.rating || editRating),
+    starOptions: [5, 4, 3, 2, 1].map((n) => ({ n, checked: Number(current.stars) === n })), // 5..1: see .star-input in style.css
+    ratingComment: current.comment ?? '',
     order: {
       ...order,
       lines: order.lines.map((l) => (l.item_id === extendItem && l.canExtend
@@ -302,6 +316,38 @@ router.post('/:id(\\d+)/received', safe(async (req, res) => {
   if (result.affectedRows === 0) return renderOrder(req, res, orderId, { error: 'The order changed in the meantime. Please check it again.' });
   await notify(db, order.seller_id, `${req.user.company_name} received order #${orderId}.`);
   await renderOrder(req, res, orderId, { message: `Order #${orderId} is marked as delivered.` });
+}));
+
+// Show the rating form again to change a rating.
+router.get('/:id(\\d+)/rating/edit', safe(async (req, res) => {
+  if (!req.get('HX-Request')) return res.redirect(`/orders/${req.params.id}`);
+  await renderOrder(req, res, Number(req.params.id), { editRating: true });
+}));
+
+// CREATE or UPDATE the rating of a finished order (one rating per order: the UNIQUE order_id decides).
+router.post('/:id(\\d+)/rating', safe(async (req, res) => {
+  const orderId = Number(req.params.id);
+  const order = await loadOrder(req.contractorId, orderId);
+  if (!order) return res.send('<div class="alert alert-danger" role="alert">That order no longer exists.</div>');
+  if (!order.canRate) return renderOrder(req, res, orderId, { error: 'You can rate an order after it is delivered or returned.' });
+  const stars = Number(req.body.stars);
+  const comment = String(req.body.comment ?? '').trim();
+  const typedRating = { stars: req.body.stars, comment };
+  if (!Number.isInteger(stars) || stars < 1 || stars > 5) {
+    return renderOrder(req, res, orderId, { error: 'Please choose 1 to 5 stars.', editRating: true, typedRating });
+  }
+  if (comment.length > COMMENT_MAX) {
+    return renderOrder(req, res, orderId, { error: `The comment can have at most ${COMMENT_MAX} characters.`, editRating: true, typedRating });
+  }
+  const changing = Boolean(order.rating);
+  await db.execute(
+    `INSERT INTO Ratings (order_id, seller_id, contractor_id, stars, comment) VALUES (?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE stars = ?, comment = ?, updated_at = NOW()`,
+    [orderId, order.seller_id, req.contractorId, stars, comment || null, stars, comment || null]
+  );
+  await notify(db, order.seller_id,
+    `${req.user.company_name} ${changing ? 'changed the rating of' : 'rated'} order #${orderId}: ${stars} ${stars === 1 ? 'star' : 'stars'}.`);
+  await renderOrder(req, res, orderId, { message: changing ? 'Your rating was changed.' : 'Thank you for rating this seller.' });
 }));
 
 // Show the extension form for one rental line.

@@ -103,6 +103,38 @@
           {{/if}}
         </div>
       </div>
+
+      {{#if order.canRate}}
+      {{!-- Rating the seller: open as a form until rated (or after "Change"), otherwise the rating itself. --}}
+      <div class="card shadow-sm mt-3">
+        <div class="card-header bg-white fw-semibold">Rate {{order.seller_name}}</div>
+        <div class="card-body small">
+          {{#if ratingForm}}
+          <form hx-post="/orders/{{order.order_id}}/rating">
+            <fieldset class="mb-2">
+              <legend class="form-label small fw-semibold mb-1">How was this order?</legend>
+              <div class="star-input">
+                {{#each starOptions}}
+                <input type="radio" name="stars" id="star-{{n}}" value="{{n}}" {{#if checked}}checked{{/if}} required>
+                <label for="star-{{n}}" title="{{plural n "star" "stars"}}">&#9733;</label>
+                {{/each}}
+              </div>
+            </fieldset>
+            <label for="rating-comment" class="form-label small fw-semibold">Comment (optional)</label>
+            <textarea id="rating-comment" name="comment" rows="2" maxlength="{{commentMax}}" class="form-control form-control-sm mb-2"
+                      placeholder="e.g. Delivered on time, good quality.">{{ratingComment}}</textarea>
+            <button type="submit" class="btn btn-dark w-100">{{#if order.rating}}Save rating{{else}}Send rating{{/if}}</button>
+            {{#if order.rating}}<button type="button" class="btn btn-link btn-sm w-100" hx-get="/orders/{{order.order_id}}">Cancel</button>{{/if}}
+          </form>
+          {{else}}
+          <div class="rating-stars fs-4">{{stars order.rating.stars}}</div>
+          {{#if order.rating.comment}}<div class="mt-1">{{order.rating.comment}}</div>{{/if}}
+          <div class="text-muted mt-1">Rated {{date order.rating.created_at}}{{#if order.rating.updated_at}}, changed {{date order.rating.updated_at}}{{/if}}</div>
+          <button type="button" class="btn btn-link btn-sm px-0" hx-get="/orders/{{order.order_id}}/rating/edit">Change rating</button>
+          {{/if}}
+        </div>
+      </div>
+      {{/if}}
     </div>
   </div>
 </div>

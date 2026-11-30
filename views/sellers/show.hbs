@@ -22,8 +22,11 @@
           <dd class="col-sm-8">{{#if seller.location}}{{seller.location}}{{else}}-{{/if}}</dd>
           <dt class="col-sm-4 fw-semibold small text-uppercase text-muted">Certificate</dt>
           <dd class="col-sm-8">{{#if seller.iso_certification}}{{seller.iso_certification}}{{else}}<span class="text-muted">{{#if seller.isRental}}Not applicable{{else}}{{#if seller.isVerified}}No ISO certificate (company verified by Project Flow){{else}}No certificate yet{{/if}}{{/if}}</span>{{/if}}</dd>
+          <dt class="col-sm-4 fw-semibold small text-uppercase text-muted">Rating</dt>
+          <dd class="col-sm-8">{{#if rating.count}}<span class="rating-stars">{{stars rating.avg}}</span> {{rating.avg}}
+            <span class="text-muted">({{plural rating.count "rating" "ratings"}})</span>{{else}}<span class="text-muted">No ratings yet</span>{{/if}}</dd>
           <dt class="col-sm-4 fw-semibold small text-uppercase text-muted">Contact</dt>
-          <dd class="col-sm-8 mb-0 text-muted">Email and phone are shared with the buyer after an order is placed.</dd>
+          <dd class="col-sm-8 mb-0 text-muted">Email and phone are shared with the buyer once the seller accepts an order.</dd>
         </dl>
       </div>
     </div>
@@ -33,6 +36,7 @@
       <div class="card-body d-flex justify-content-around align-items-center text-center">
         <div><div class="fs-2 fw-semibold">{{onSaleCount}}</div><div class="small text-muted">{{onSaleLabel}}</div></div>
         <div><div class="fs-2 fw-semibold">{{categoryCount}}</div><div class="small text-muted">{{categoryLabel}}</div></div>
+        <div><div class="fs-2 fw-semibold">{{#if rating.count}}{{rating.avg}}{{else}}-{{/if}}</div><div class="small text-muted">rating</div></div>
       </div>
     </div>
   </div>
@@ -71,4 +75,24 @@
 </div>
 {{else}}
 <p class="text-muted">This seller has no products on sale yet.</p>
+{{/if}}
+
+<h2 class="h5 mt-4">Ratings {{#if rating.count}}<span class="badge text-bg-dark">{{rating.count}}</span>{{/if}}</h2>
+{{#if ratings.length}}
+<div class="card shadow-sm">
+  <ul class="list-group list-group-flush">
+    {{#each ratings}}
+    <li class="list-group-item">
+      <div class="d-flex justify-content-between">
+        <span><span class="rating-stars">{{stars stars}}</span> <span class="small text-muted">by {{buyer_name}}</span></span>
+        <span class="small text-muted">{{date created_at}}</span>
+      </div>
+      {{#if comment}}<div class="small mt-1">{{comment}}</div>{{/if}}
+    </li>
+    {{/each}}
+  </ul>
+</div>
+<p class="small text-muted mt-2">The {{ratings.length}} newest ratings. Buyers rate a seller after an order is delivered or returned.</p>
+{{else}}
+<p class="text-muted">No ratings yet. Buyers rate a seller after an order is delivered or returned.</p>
 {{/if}}

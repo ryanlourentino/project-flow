@@ -19,6 +19,11 @@ const helpers = {
   // {{plural count "day" "days"}} shows "1 day" or "3 days".
   plural: (count, one, many) => `${count} ${Number(count) === 1 ? one : many}`,
   date: (value) => (value ? dateFormat.format(new Date(value)) : '-'), // "Nov 23, 2026"
+  // {{stars 4.3}} shows "★★★★☆" (rounded to whole stars), for ratings.
+  stars: (value) => {
+    const full = Math.min(5, Math.max(0, Math.round(Number(value) || 0)));
+    return '★'.repeat(full) + '☆'.repeat(5 - full);
+  },
 };
 app.engine('hbs', engine({ extname: '.hbs', defaultLayout: 'main', helpers }));
 app.set('view engine', 'hbs');

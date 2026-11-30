@@ -35,7 +35,9 @@ router.get('/:id(\\d+)', async (req, res, next) => {
       `SELECT l.listing_id, l.seller_id, l.price, l.stock, l.min_order, l.lead_days, l.description,
               u.company_name, u.description AS about, u.address,
               s.iso_certification, s.verification_status,
-              (SELECT COUNT(*) FROM MarketListings x WHERE x.seller_id = l.seller_id AND x.stock > 0) AS products_on_sale
+              (SELECT COUNT(*) FROM MarketListings x WHERE x.seller_id = l.seller_id AND x.stock > 0) AS products_on_sale,
+              (SELECT ROUND(AVG(r.stars), 1) FROM Ratings r WHERE r.seller_id = l.seller_id) AS rating_avg,
+              (SELECT COUNT(*) FROM Ratings r WHERE r.seller_id = l.seller_id) AS rating_count
          FROM MarketListings l -- the listings buyers may see (no rejected sellers)
          JOIN Users u          ON u.user_id = l.seller_id
          LEFT JOIN Suppliers s ON s.user_id = l.seller_id

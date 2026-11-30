@@ -137,6 +137,16 @@
           {{/if}}
         </div>
       </div>
+      {{#if sale.rating}}
+      <div class="card shadow-sm mt-3">
+        <div class="card-header bg-white fw-semibold">The buyer's rating</div>
+        <div class="card-body small">
+          <div class="rating-stars fs-4">{{stars sale.rating.stars}}</div>
+          {{#if sale.rating.comment}}<div class="mt-1">{{sale.rating.comment}}</div>{{/if}}
+          <div class="text-muted mt-1">{{date sale.rating.created_at}}</div>
+        </div>
+      </div>
+      {{/if}}
     </div>
   </div>
   {{#if sale.isPending}}

@@ -31,6 +31,22 @@ router.get('/:id(\\d+)', async (req, res, next) => {
       [seller.user_id]
     );
 
+    // Ratings from finished orders: the average and the 5 newest (with who rated).
+    const [[rating]] = await db.execute(
+      'SELECT ROUND(AVG(stars), 1) AS avg_stars, COUNT(*) AS rating_count FROM Ratings WHERE seller_id = ?',
+      [seller.user_id]
+    );
+    const [ratings] = await db.execute(
+      `SELECT r.stars, r.comment, r.created_at, u.company_name AS buyer_name
+         FROM Ratings r
+         JOIN Contractors c ON c.contractor_id = r.contractor_id
+         JOIN Users u ON u.user_id = c.user_id
+        WHERE r.seller_id = ?
+        ORDER BY r.created_at DESC, r.rating_id DESC
+        LIMIT 5`,
+      [seller.user_id]
+    );
+
     const onSaleCount = offers.filter((o) => o.stock > 0).length;
     const categoryCount = new Set(offers.map((o) => o.category_name)).size;
     res.render('sellers/show', {
@@ -47,6 +63,8 @@ router.get('/:id(\\d+)', async (req, res, next) => {
       onSaleLabel: onSaleCount === 1 ? 'product on sale' : 'products on sale',
       categoryCount,
       categoryLabel: categoryCount === 1 ? 'category' : 'categories',
+      rating: { avg: rating.avg_stars, count: Number(rating.rating_count) },
+      ratings,
     });
   } catch (err) {
     next(err);

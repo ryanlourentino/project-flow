@@ -80,8 +80,10 @@ async function loadSale(sellerId, orderId) {
     'SELECT * FROM RentalExtensions WHERE order_id = ? ORDER BY requested_at, extension_id', [order.order_id]);
   const saved = attachExtensions(lines.map(savedLine), extensions);
   const isRental = saved.some((l) => l.isRental);
+  const [ratings] = await db.execute('SELECT stars, comment, created_at FROM Ratings WHERE order_id = ?', [order.order_id]);
   return {
     ...order,
+    rating: ratings[0], // the buyer's rating, once the order is finished and rated
     lines: saved,
     isRental,
     isPending: order.order_status === 'Pending',

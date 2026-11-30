@@ -46,6 +46,12 @@
               {{#if isVerified}}<span class="badge rounded-pill badge-verified fw-normal">&#10003; Verified</span>{{/if}}
               {{#if isMine}}<span class="badge text-bg-primary">You</span>{{/if}}
             </div>
+            {{!-- The seller's rating: average of all ratings from finished orders. --}}
+            <div class="small">
+              {{#if rating_count}}<span class="rating-stars" title="Average {{rating_avg}} of 5">{{stars rating_avg}}</span>
+              {{rating_avg}} <span class="text-muted">({{plural rating_count "rating" "ratings"}})</span>
+              {{else}}<span class="text-muted">No ratings yet</span>{{/if}}
+            </div>
             <details class="small mt-1 offer-details">
               <summary>Details</summary>
               <div class="mt-2">

@@ -156,3 +156,15 @@ html { scrollbar-gutter: stable; }
    whose invisible layer covers the nearest element with position: relative = the row. */
 .row-link { position: relative; }
 .row-link:hover .stretched-link { text-decoration: underline; }
+
+/* ---------- Ratings ---------- */
+.rating-stars { letter-spacing: 0.05em; color: var(--pf-black); }
+/* Star picker: 5 radio buttons shown as stars. The row is reversed (5 ... 1 in the HTML, shown 1 ... 5), so that
+   "the checked star and every star after it in the HTML" (~) are the stars to its left on screen. */
+.star-input { display: inline-flex; flex-direction: row-reverse; gap: 0.15rem; }
+.star-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.star-input label { font-size: 1.75rem; line-height: 1; color: var(--pf-gray-200); cursor: pointer; }
+.star-input input:checked ~ label,
+.star-input label:hover,
+.star-input label:hover ~ label { color: var(--pf-black); }
+.star-input input:focus-visible + label { outline: 2px solid var(--pf-black); outline-offset: 2px; border-radius: 2px; }
