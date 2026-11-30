@@ -141,6 +141,19 @@ erDiagram
         date planned_date "MVP - Delivery Date Planned by the Seller"
     }
 
+    RentalExtensions {
+        int extension_id PK "MVP - Unique ID"
+        int order_id FK "MVP - Order (with item_id: the rental line)"
+        int item_id FK "MVP - Rented Machine (with order_id: the rental line)"
+        date old_end "MVP - End Date Before"
+        date new_end "MVP - End Date Asked For"
+        float extra_value "MVP - Price of the Extra Days"
+        string status "MVP - Pending/Accepted/Declined"
+        string decline_reason "MVP - Why the Rental Partner Declined"
+        datetime requested_at "MVP - Asked On"
+        datetime answered_at "MVP - Answered On"
+    }
+
     OrderItems {
         int order_id PK, FK "MVP - Links to Order"
         int item_id PK, FK "MVP - Links to Item"
@@ -206,6 +219,7 @@ erDiagram
     Listings ||--o{ CartItems : "added to cart (MVP)"
     Users ||--o{ PurchaseOrders : "receives orders (MVP)"
     Listings |o--o{ OrderItems : "ordered as (MVP)"
+    OrderItems ||--o{ RentalExtensions : "extended by (MVP)"
 
     PurchaseOrders ||--o{ OrderItems : "contains (MVP)"
     
