@@ -32,6 +32,30 @@
                   <a href="/items/{{item_id}}" class="fw-medium">{{item_name}}</a>
                   {{#if isRental}}<div class="small text-muted">{{date rent_start}} - {{date rent_end}} ({{basis}})</div>{{/if}}
                   <div class="small text-muted">{{money unit_price}} / {{unit}}</div>
+                  {{#if pendingExtension}}
+                  {{!-- The Contractor asks to keep the machine longer: accept or decline (with a reason). --}}
+                  <div class="small mt-2 p-2 border rounded">
+                    <span class="badge rounded-pill badge-waiting fw-normal">Extension asked</span>
+                    until {{date pendingExtension.new_end}}, +{{money pendingExtension.extra_value}}
+                    {{#if declineExtensionForm}}
+                    <form class="d-flex gap-1 mt-1" hx-post="/sales/{{../sale.order_id}}/extensions/{{pendingExtension.extension_id}}/decline"
+                          hx-target="#sale" hx-swap="outerHTML">
+                      <input type="text" name="reason" maxlength="{{@root.reasonMax}}" required autofocus class="form-control form-control-sm"
+                             placeholder="Why not? e.g. The machine is booked from then.">
+                      <button type="submit" class="btn btn-sm btn-danger">Decline</button>
+                    </form>
+                    {{else}}
+                    <div class="mt-1" hx-target="#sale" hx-swap="outerHTML">
+                      <button type="button" class="btn btn-sm btn-dark" hx-post="/sales/{{../sale.order_id}}/extensions/{{pendingExtension.extension_id}}/accept"
+                              hx-confirm="Accept the extension until {{date pendingExtension.new_end}} for {{money pendingExtension.extra_value}}?">Accept</button>
+                      <button type="button" class="btn btn-sm btn-outline-danger" hx-get="/sales/{{../sale.order_id}}/extensions/{{pendingExtension.extension_id}}/decline">Decline</button>
+                    </div>
+                    {{/if}}
+                  </div>
+                  {{else if lastExtension}}
+                  <div class="small text-muted mt-1">Extension until {{date lastExtension.new_end}}:
+                    {{lastExtension.status}}{{#if lastExtension.decline_reason}} ({{lastExtension.decline_reason}}){{/if}}</div>
+                  {{/if}}
                 </td>
                 <td class="text-end text-nowrap">{{#if isRental}}{{plural quantity "machine" "machines"}}{{else}}{{quantity}} <span class="small text-muted">{{unit}}</span>{{/if}}</td>
                 <td class="text-end fw-semibold text-nowrap{{#if decline_reason}} text-decoration-line-through text-muted{{/if}}">{{money lineTotal}}</td>
@@ -92,6 +116,15 @@
                     placeholder="e.g. Delivery between 8 and 10 am.">{{typed.seller_note}}</textarea>
           <button type="submit" class="btn btn-primary w-100">Send answer</button>
           <div class="form-text">Declined products give their stock back to your listing.</div>
+          {{/if}}
+
+          {{#if sale.canReturn}}
+          <hr>
+          <button type="button" class="btn btn-primary w-100" hx-post="/sales/{{sale.order_id}}/return"
+                  hx-target="#sale" hx-swap="outerHTML"
+                  hx-confirm="Did the machines of order #{{sale.order_id}} come back? They become available again.">
+            Mark as Returned
+          </button>
           {{/if}}
 
           {{#if sale.canDispatch}}

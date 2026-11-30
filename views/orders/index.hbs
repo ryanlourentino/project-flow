@@ -20,8 +20,9 @@
       </thead>
       <tbody>
         {{#each orders}}
-        <tr>
-          <td class="ps-3 text-nowrap"><a href="/orders/{{order_id}}" class="fw-medium">#{{order_id}}</a>
+        {{!-- row-link + stretched-link: the whole row opens the order, not only the number. --}}
+        <tr class="row-link">
+          <td class="ps-3 text-nowrap"><a href="/orders/{{order_id}}" class="fw-medium stretched-link">#{{order_id}}</a>
             <div class="small text-muted">{{date ordered_at}}</div></td>
           <td>{{seller_name}}{{#if isRental}} <span class="badge rounded-pill badge-rental fw-normal">Rental</span>{{/if}}</td>
           <td>{{proj_name}}</td>

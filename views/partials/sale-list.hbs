@@ -22,9 +22,10 @@
         </thead>
         <tbody>
           {{#each orders}}
-          <tr>
+          {{!-- row-link + stretched-link: the whole row opens the order, not only the number. --}}
+          <tr class="row-link">
             <td class="ps-3 text-nowrap">
-              <a href="/sales/{{order_id}}" class="fw-medium">#{{order_id}}</a>
+              <a href="/sales/{{order_id}}" class="fw-medium stretched-link">#{{order_id}}</a>
               <div class="small text-muted">{{date ordered_at}}</div>
             </td>
             <td>{{buyer_name}}<div class="small text-muted">{{proj_name}}</div></td>
@@ -32,7 +33,7 @@
             <td class="text-end">{{line_count}}</td>
             <td class="text-end fw-semibold text-nowrap">{{money total_value}}</td>
             <td class="pe-3 text-nowrap">
-              {{#if isNew}}<a href="/sales/{{order_id}}" class="badge rounded-pill text-bg-dark fw-normal">New: answer</a>
+              {{#if isNew}}<span class="badge rounded-pill text-bg-dark fw-normal">New: answer</span>
               {{else}}<span class="badge rounded-pill badge-status fw-normal">{{order_status}}</span>{{/if}}
             </td>
           </tr>

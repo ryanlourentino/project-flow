@@ -4,7 +4,7 @@
 const express = require('express');
 const db = require('../db');
 const {
-  savedLine, STATUS_GROUPS, CONTACT_SHARED, dayNumber, dayText, today,
+  savedLine, attachExtensions, STATUS_GROUPS, CONTACT_SHARED, dayNumber, dayText, isoDay, today,
 } = require('../lib/orders');
 const { notify } = require('../lib/notify');
 
@@ -76,7 +76,9 @@ async function loadSale(sellerId, orderId) {
       ORDER BY i.item_name`,
     [order.order_id]
   );
-  const saved = lines.map(savedLine);
+  const [extensions] = await db.execute(
+    'SELECT * FROM RentalExtensions WHERE order_id = ? ORDER BY requested_at, extension_id', [order.order_id]);
+  const saved = attachExtensions(lines.map(savedLine), extensions);
   const isRental = saved.some((l) => l.isRental);
   return {
     ...order,
@@ -84,6 +86,7 @@ async function loadSale(sellerId, orderId) {
     isRental,
     isPending: order.order_status === 'Pending',
     canDispatch: order.order_status === 'Accepted',
+    canReturn: isRental && order.order_status === 'On site',
     nextStatus: isRental ? 'On site' : 'Dispatched',
     contactShared: CONTACT_SHARED.includes(order.order_status),
     orderedCents: saved.reduce((sum, l) => sum + l.lineCents, 0),
@@ -92,11 +95,13 @@ async function loadSale(sellerId, orderId) {
 
 // The answer form keeps what the seller chose when something was wrong (decision_<item_id>, reason_<item_id>).
 // Without anything typed yet, every line starts as "accept".
-function withTyped(sale, typed = {}) {
+// decliningExtension: the extension request that shows its "reason" field.
+function withTyped(sale, typed = {}, decliningExtension = null) {
   return {
     ...sale,
     lines: sale.lines.map((l) => ({
       ...l,
+      declineExtensionForm: Boolean(l.pendingExtension && l.pendingExtension.extension_id === decliningExtension),
       declineChosen: typed[`decision_${l.item_id}`] === 'decline',
       typedReason: typed[`reason_${l.item_id}`] ?? '',
     })),
@@ -111,7 +116,7 @@ async function renderSale(req, res, orderId, opts = {}) {
     "SELECT COUNT(*) AS waiting FROM PurchaseOrders WHERE seller_id = ? AND order_status = 'Pending'", [req.user.user_id]);
   res.render('partials/sale-detail', {
     layout: false,
-    sale: withTyped(sale, opts.typed),
+    sale: withTyped(sale, opts.typed, opts.decliningExtension),
     newSalesCount: Number(waiting), // the number on the Orders tab (sent out of band)
     typed: opts.typed || {},
     minPlanned: dayText(today()),
@@ -278,6 +283,137 @@ router.post('/:id(\\d+)/dispatch', safe(async (req, res) => {
     ? `${req.user.company_name}: the rental of order #${orderId} is on site.`
     : `${req.user.company_name} dispatched order #${orderId}. It is on its way to ${sale.delivery_address}.`);
   await renderSale(req, res, orderId, { message: `Order #${orderId} is now "${sale.nextStatus}". The buyer was notified.` });
+}));
+
+// ---------- Rentals: extensions and return ----------
+
+// One Pending extension of this seller's order, locked (FOR UPDATE) until the end of the transaction.
+async function lockExtension(conn, sellerId, orderId, extensionId) {
+  const [rows] = await conn.execute(
+    `SELECT e.*, po.order_status, c.user_id AS buyer_id, i.item_name
+       FROM RentalExtensions e
+       JOIN PurchaseOrders po ON po.order_id = e.order_id
+       JOIN Contractors c ON c.contractor_id = po.contractor_id
+       JOIN Items i ON i.item_id = e.item_id
+      WHERE e.extension_id = ? AND e.order_id = ? AND po.seller_id = ?
+      FOR UPDATE`,
+    [extensionId, orderId, sellerId]
+  );
+  return rows[0];
+}
+
+// UPDATE: accept an extension: the line's end date moves and the extra days are added to the order total.
+router.post('/:id(\\d+)/extensions/:extId(\\d+)/accept', safe(async (req, res) => {
+  const orderId = Number(req.params.id);
+  const conn = await db.getConnection();
+  let ext;
+  try {
+    await conn.beginTransaction();
+    ext = await lockExtension(conn, req.user.user_id, orderId, Number(req.params.extId));
+    if (!ext || ext.status !== 'Pending' || !['Accepted', 'On site'].includes(ext.order_status)) {
+      await conn.rollback();
+      return renderSale(req, res, orderId, { error: 'This extension request was already answered or the rental has ended.' });
+    }
+    // "AND rent_end = old_end": only if the end date is still the one the request was made for.
+    const [moved] = await conn.execute(
+      'UPDATE OrderItems SET rent_end = ? WHERE order_id = ? AND item_id = ? AND rent_end = ?',
+      [ext.new_end, orderId, ext.item_id, ext.old_end]
+    );
+    if (moved.affectedRows === 0) {
+      await conn.rollback();
+      return renderSale(req, res, orderId, { error: 'The rental period changed in the meantime.' });
+    }
+    await conn.execute('UPDATE PurchaseOrders SET total_value = total_value + ? WHERE order_id = ?', [ext.extra_value, orderId]);
+    await conn.execute("UPDATE RentalExtensions SET status = 'Accepted', answered_at = NOW() WHERE extension_id = ?", [ext.extension_id]);
+    await notify(conn, ext.buyer_id,
+      `${req.user.company_name} accepted your extension of "${ext.item_name}" (order #${orderId}) until ${isoDay(ext.new_end)}.`);
+    await conn.commit();
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+  await renderSale(req, res, orderId, { message: `Extension of "${ext.item_name}" accepted. The order total went up by ${moneyText(Math.round(Number(ext.extra_value) * 100))}.` });
+}));
+
+// Show the "reason for declining" field for one extension request.
+router.get('/:id(\\d+)/extensions/:extId(\\d+)/decline', safe(async (req, res) => {
+  if (!req.get('HX-Request')) return res.redirect(`/sales/${req.params.id}`);
+  await renderSale(req, res, Number(req.params.id), { decliningExtension: Number(req.params.extId) });
+}));
+
+// UPDATE: decline an extension (with a reason; the rental keeps its end date).
+router.post('/:id(\\d+)/extensions/:extId(\\d+)/decline', safe(async (req, res) => {
+  const orderId = Number(req.params.id);
+  const extId = Number(req.params.extId);
+  const reason = String(req.body.reason ?? '').trim();
+  if (!reason || reason.length > REASON_MAX) {
+    return renderSale(req, res, orderId, { error: `Please give a reason (1 to ${REASON_MAX} characters).`, decliningExtension: extId });
+  }
+  const conn = await db.getConnection();
+  let ext;
+  try {
+    await conn.beginTransaction();
+    ext = await lockExtension(conn, req.user.user_id, orderId, extId);
+    if (!ext || ext.status !== 'Pending') {
+      await conn.rollback();
+      return renderSale(req, res, orderId, { error: 'This extension request was already answered.' });
+    }
+    await conn.execute(
+      "UPDATE RentalExtensions SET status = 'Declined', decline_reason = ?, answered_at = NOW() WHERE extension_id = ?",
+      [reason, ext.extension_id]
+    );
+    await notify(conn, ext.buyer_id,
+      `${req.user.company_name} declined your extension of "${ext.item_name}" (order #${orderId}): ${reason}`);
+    await conn.commit();
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+  await renderSale(req, res, orderId, { message: `Extension of "${ext.item_name}" declined.` });
+}));
+
+// UPDATE: the machines came back (On site -> Returned). Their stock is available again;
+// extension requests still waiting are declined.
+router.post('/:id(\\d+)/return', safe(async (req, res) => {
+  const orderId = Number(req.params.id);
+  const conn = await db.getConnection();
+  let buyerId;
+  try {
+    await conn.beginTransaction();
+    const [orders] = await conn.execute(
+      `SELECT po.order_status, c.user_id AS buyer_id
+         FROM PurchaseOrders po JOIN Contractors c ON c.contractor_id = po.contractor_id
+        WHERE po.order_id = ? AND po.seller_id = ? FOR UPDATE`,
+      [orderId, req.user.user_id]
+    );
+    if (orders.length === 0 || orders[0].order_status !== 'On site') {
+      await conn.rollback();
+      return renderSale(req, res, orderId, { error: 'Only a rental that is on site can be marked as returned.' });
+    }
+    buyerId = orders[0].buyer_id;
+    const [lines] = await conn.execute(
+      "SELECT listing_id, quantity FROM OrderItems WHERE order_id = ? AND line_status = 'Accepted'", [orderId]);
+    for (const line of lines) {
+      if (line.listing_id) await conn.execute('UPDATE Listings SET stock = stock + ? WHERE listing_id = ?', [line.quantity, line.listing_id]);
+    }
+    await conn.execute(
+      "UPDATE RentalExtensions SET status = 'Declined', decline_reason = 'The machine was returned.', answered_at = NOW() WHERE order_id = ? AND status = 'Pending'",
+      [orderId]
+    );
+    await conn.execute("UPDATE PurchaseOrders SET order_status = 'Returned' WHERE order_id = ?", [orderId]);
+    await notify(conn, buyerId, `${req.user.company_name}: the rental of order #${orderId} was returned. Thank you!`);
+    await conn.commit();
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+  await renderSale(req, res, orderId, { message: `Order #${orderId} is returned. The machines are available again in your listings.` });
 }));
 
 module.exports = router;

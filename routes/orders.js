@@ -3,7 +3,9 @@
 const express = require('express');
 const db = require('../db');
 const { countCart, loadCartRows, groupCart, problemFor } = require('../lib/cart');
-const { checkPeriod, savedLine, CONTACT_SHARED } = require('../lib/orders');
+const {
+  checkPeriod, savedLine, attachExtensions, extensionCents, CONTACT_SHARED, RENTAL_DAYS_MAX, dayNumber, dayText, isoDay,
+} = require('../lib/orders');
 const { notify } = require('../lib/notify');
 
 const router = express.Router();
@@ -186,8 +188,8 @@ router.get('/', safe(async (req, res) => {
   });
 }));
 
-// READ: one order with its lines (only the Contractor's own orders).
-router.get('/:id(\\d+)', safe(async (req, res) => {
+// READ: one of the Contractor's own orders with its lines and rental extensions; undefined for someone else's order.
+async function loadOrder(contractorId, orderId) {
   const [found] = await db.execute(
     `SELECT po.order_id, po.ordered_at, po.answered_at, po.order_status, po.total_value, po.delivery_address, po.note,
             po.planned_date, po.seller_note,
@@ -197,19 +199,148 @@ router.get('/:id(\\d+)', safe(async (req, res) => {
        JOIN Users u ON u.user_id = po.seller_id
        LEFT JOIN Projects p ON p.proj_id = po.proj_id
       WHERE po.order_id = ? AND po.contractor_id = ?`,
-    [Number(req.params.id), req.contractorId]
+    [orderId, contractorId]
   );
-  if (found.length === 0) return res.status(404).render('orders/missing', { title: 'Order not found' });
+  if (found.length === 0) return undefined;
+  const order = found[0];
   const [lines] = await db.execute(
-    `SELECT oi.item_id, oi.quantity, oi.unit_price, oi.line_status, oi.decline_reason, oi.rent_start, oi.rent_end,
-            i.item_name, i.unit, i.is_rentable
+    `SELECT oi.item_id, oi.listing_id, oi.quantity, oi.unit_price, oi.line_status, oi.decline_reason,
+            oi.rent_start, oi.rent_end, i.item_name, i.unit, i.is_rentable
        FROM OrderItems oi JOIN Items i ON i.item_id = oi.item_id
       WHERE oi.order_id = ?
       ORDER BY i.item_name`,
-    [found[0].order_id]
+    [order.order_id]
   );
-  const order = { ...found[0], contactShared: CONTACT_SHARED.includes(found[0].order_status) };
-  res.render('orders/show', { title: `Order #${order.order_id}`, order, lines: lines.map(savedLine) });
+  const [extensions] = await db.execute(
+    'SELECT * FROM RentalExtensions WHERE order_id = ? ORDER BY requested_at, extension_id', [order.order_id]);
+  const saved = attachExtensions(lines.map(savedLine), extensions);
+  const isRental = saved.some((l) => l.isRental);
+  const running = isRental && ['Accepted', 'On site'].includes(order.order_status);
+  return {
+    ...order,
+    isRental,
+    contactShared: CONTACT_SHARED.includes(order.order_status),
+    canCancel: order.order_status === 'Pending',
+    canReceive: !isRental && ['Accepted', 'Dispatched'].includes(order.order_status),
+    lines: saved.map((l) => ({
+      ...l,
+      // A running rental line can be extended once the previous request is answered.
+      canExtend: running && l.line_status === 'Accepted' && !l.pendingExtension,
+    })),
+  };
+}
+
+// Send the order part of the page (#order) after an HTMX action. extendItem: show that line's extension form.
+async function renderOrder(req, res, orderId, opts = {}) {
+  const order = await loadOrder(req.contractorId, orderId);
+  if (!order) return res.send('<div class="alert alert-danger" role="alert">That order no longer exists.</div>');
+  res.render('partials/order-detail', { layout: false, ...orderView(order, opts.extendItem), message: opts.message, error: opts.error });
+}
+
+// What the order template needs; the line being extended gets its form (earliest new end = the day after the end).
+function orderView(order, extendItem) {
+  return {
+    order: {
+      ...order,
+      lines: order.lines.map((l) => (l.item_id === extendItem && l.canExtend
+        ? { ...l, extending: true, minNewEnd: dayText(dayNumber(isoDay(l.rent_end)) + 1) }
+        : l)),
+    },
+  };
+}
+
+// READ: one order (full page).
+router.get('/:id(\\d+)', safe(async (req, res) => {
+  const order = await loadOrder(req.contractorId, Number(req.params.id));
+  if (!order) return res.status(404).render('orders/missing', { title: 'Order not found' });
+  if (req.get('HX-Request')) return res.render('partials/order-detail', { layout: false, ...orderView(order) }); // "Cancel" of a form
+  res.render('orders/show', { title: `Order #${order.order_id}`, ...orderView(order) });
+}));
+
+// UPDATE: cancel an order the seller has not answered yet. The reserved stock goes back to the listings.
+router.post('/:id(\\d+)/cancel', safe(async (req, res) => {
+  const orderId = Number(req.params.id);
+  const conn = await db.getConnection();
+  try {
+    await conn.beginTransaction();
+    // FOR UPDATE: the seller can't answer while we cancel (and the other way round).
+    const [orders] = await conn.execute(
+      'SELECT order_id, order_status, seller_id FROM PurchaseOrders WHERE order_id = ? AND contractor_id = ? FOR UPDATE',
+      [orderId, req.contractorId]
+    );
+    if (orders.length === 0 || orders[0].order_status !== 'Pending') {
+      await conn.rollback();
+      return renderOrder(req, res, orderId, { error: 'Only an order the seller has not answered yet can be cancelled.' });
+    }
+    const [lines] = await conn.execute('SELECT listing_id, quantity FROM OrderItems WHERE order_id = ?', [orderId]);
+    for (const line of lines) {
+      if (line.listing_id) await conn.execute('UPDATE Listings SET stock = stock + ? WHERE listing_id = ?', [line.quantity, line.listing_id]);
+    }
+    await conn.execute("UPDATE PurchaseOrders SET order_status = 'Cancelled' WHERE order_id = ?", [orderId]);
+    await notify(conn, orders[0].seller_id, `${req.user.company_name} cancelled order #${orderId}. The stock is back in your listings.`);
+    await conn.commit();
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+  await renderOrder(req, res, orderId, { message: `Order #${orderId} was cancelled.` });
+}));
+
+// UPDATE: the materials arrived (Accepted or Dispatched -> Delivered).
+router.post('/:id(\\d+)/received', safe(async (req, res) => {
+  const orderId = Number(req.params.id);
+  const order = await loadOrder(req.contractorId, orderId);
+  if (!order) return res.send('<div class="alert alert-danger" role="alert">That order no longer exists.</div>');
+  if (!order.canReceive) return renderOrder(req, res, orderId, { error: 'This order can\'t be confirmed as received now.' });
+  // The status in WHERE: if it changed in the meantime, nothing is updated.
+  const [result] = await db.execute(
+    "UPDATE PurchaseOrders SET order_status = 'Delivered' WHERE order_id = ? AND order_status IN ('Accepted', 'Dispatched')",
+    [orderId]
+  );
+  if (result.affectedRows === 0) return renderOrder(req, res, orderId, { error: 'The order changed in the meantime. Please check it again.' });
+  await notify(db, order.seller_id, `${req.user.company_name} received order #${orderId}.`);
+  await renderOrder(req, res, orderId, { message: `Order #${orderId} is marked as delivered.` });
+}));
+
+// Show the extension form for one rental line.
+router.get('/:id(\\d+)/extend/:itemId(\\d+)', safe(async (req, res) => {
+  if (!req.get('HX-Request')) return res.redirect(`/orders/${req.params.id}`);
+  await renderOrder(req, res, Number(req.params.id), { extendItem: Number(req.params.itemId) });
+}));
+
+// CREATE: ask the Rental partner to keep a machine longer (a new, later end date).
+router.post('/:id(\\d+)/extend/:itemId(\\d+)', safe(async (req, res) => {
+  const orderId = Number(req.params.id);
+  const itemId = Number(req.params.itemId);
+  const order = await loadOrder(req.contractorId, orderId);
+  if (!order) return res.send('<div class="alert alert-danger" role="alert">That order no longer exists.</div>');
+  const line = order.lines.find((l) => l.item_id === itemId);
+  if (!line || !line.canExtend) {
+    return renderOrder(req, res, orderId, { error: 'This rental can\'t be extended now (maybe a request is already waiting).' });
+  }
+  const oldEnd = dayNumber(isoDay(line.rent_end));
+  const newEnd = dayNumber(req.body.new_end);
+  const start = dayNumber(isoDay(line.rent_start));
+  if (newEnd === null || newEnd <= oldEnd) {
+    return renderOrder(req, res, orderId, { error: `Please choose an end date after ${dayText(oldEnd)}.`, extendItem: itemId });
+  }
+  if (newEnd - start + 1 > RENTAL_DAYS_MAX) {
+    return renderOrder(req, res, orderId, { error: `A rental can last at most ${RENTAL_DAYS_MAX} days.`, extendItem: itemId });
+  }
+  const extraCents = extensionCents(line, oldEnd, newEnd);
+  await db.execute(
+    'INSERT INTO RentalExtensions (order_id, item_id, old_end, new_end, extra_value) VALUES (?, ?, ?, ?, ?)',
+    [orderId, itemId, dayText(oldEnd), dayText(newEnd), extraCents / 100]
+  );
+  const extraDays = newEnd - oldEnd;
+  await notify(db, order.seller_id,
+    `${req.user.company_name} asks to extend "${line.item_name}" (order #${orderId}) until ${dayText(newEnd)}: `
+    + `${extraDays} more ${extraDays === 1 ? 'day' : 'days'}, ${moneyText(extraCents)}.`);
+  await renderOrder(req, res, orderId, {
+    message: `Extension asked: ${extraDays} more ${extraDays === 1 ? 'day' : 'days'} for ${moneyText(extraCents)}. The rental partner will answer.`,
+  });
 }));
 
 module.exports = router;
