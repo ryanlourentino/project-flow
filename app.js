@@ -53,6 +53,7 @@ app.use((req, res, next) => {
     suppliers: req.path.startsWith('/admin/suppliers'),
     listings: req.path.startsWith('/admin/listings'),
     products: req.path.startsWith('/admin/products'),
+    orders: req.path.startsWith('/admin/orders'),
   };
   next();
 });
@@ -75,6 +76,7 @@ app.use('/admin', requireRole('Admin'), loadAdminCounts);
 app.use('/admin/suppliers', require('./routes/admin-suppliers'));
 app.use('/admin/listings', require('./routes/admin-listings'));
 app.use('/admin/products', require('./routes/admin-products'));
+app.use('/admin/orders', require('./routes/admin-orders'));
 
 app.listen(3000, () => {
   console.log('Project Flow listening on port 3000');

@@ -1,0 +1,64 @@
+<div class="eyebrow">Admin</div>
+<h1 class="mb-3">Manage</h1>
+{{> admin-tabs}}
+
+<p class="text-muted">
+  Every order placed through Project Flow. The platform earns <strong>{{summary.percent.material}}%</strong> of a materials
+  order and <strong>{{summary.percent.rental}}%</strong> of a rental, once the seller accepts. Declined and cancelled orders
+  earn nothing. Answering and delivering stays between the contractor and the seller.
+</p>
+
+{{!-- The commission tiles (not affected by the search or the filter below). --}}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="card stat-tile commission-tile h-100">
+      <div class="card-body">
+        <div class="eyebrow mb-1">Commission earned</div>
+        <div class="stat-value stat-value-money">{{money summary.earned}}</div>
+        <div class="small text-muted">{{plural summary.earnedOrders "finished order" "finished orders"}}:
+          materials {{money summary.earnedMaterials}} &middot; rentals {{money summary.earnedRentals}}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card stat-tile h-100">
+      <div class="card-body">
+        <div class="eyebrow mb-1">Still to come</div>
+        <div class="stat-value stat-value-money">{{money summary.expected}}</div>
+        <div class="small text-muted">from {{plural summary.expectedOrders "order" "orders"}} in progress</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card stat-tile h-100">
+      <div class="card-body">
+        <div class="eyebrow mb-1">Order value</div>
+        <div class="stat-value stat-value-money">{{money summary.value}}</div>
+        <div class="small text-muted">{{plural summary.valueOrders "order" "orders"}} accepted by sellers</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card stat-tile h-100">
+      <div class="card-body">
+        <div class="eyebrow mb-1">Waiting for sellers</div>
+        <div class="stat-value">{{summary.waitingOrders}}</div>
+        <div class="small text-muted">new orders worth {{money summary.waitingValue}}; no commission until accepted</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="search-box mb-3">
+  {{> search-icon}}
+  <input id="admin-order-search" type="search" name="q" maxlength="100" class="form-control" value="{{q}}"
+         placeholder="Search by order number, buyer, seller or project..."
+         hx-get="/admin/orders/results" hx-trigger="input changed delay:300ms, search"
+         hx-target="#admin-order-results" hx-swap="outerHTML" hx-include="#admin-order-filter">
+</div>
+
+{{> admin-order-results}}
+
+<p class="small text-muted mt-3">
+  The historical orders from the source data (before Project Flow, without a seller) are not listed and earn no commission.
+</p>
