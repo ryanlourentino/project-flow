@@ -4,6 +4,7 @@ const express = require('express');
 const db = require('../db');
 const { locationOf, isVerified } = require('../lib/sellers');
 const { dayText, today } = require('../lib/orders');
+const { remindersFor } = require('../lib/reminders');
 
 const router = express.Router();
 
@@ -72,6 +73,8 @@ router.get('/:id(\\d+)', async (req, res, next) => {
       verifiedOnly,
       allCount: rows.length,
       verifiedCount: rows.filter(isVerified).length,
+      // Buyers see the products usually needed with this one (auxiliary material reminders).
+      reminders: res.locals.isBuyer ? await remindersFor(db, [item.item_id]) : [],
     });
   } catch (err) {
     next(err);

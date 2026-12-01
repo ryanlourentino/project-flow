@@ -7,6 +7,7 @@ const {
   checkPeriod, savedLine, attachExtensions, extensionCents, CONTACT_SHARED, RENTAL_DAYS_MAX, dayNumber, dayText, isoDay,
 } = require('../lib/orders');
 const { notify } = require('../lib/notify');
+const { remindersFor } = require('../lib/reminders');
 
 const router = express.Router();
 const NOTE_MAX = 500;
@@ -39,8 +40,10 @@ async function loadProjects(contractorId, selectedId) {
 
 // Everything the checkout page needs: the cart (rental dates included) and what the Contractor typed (body).
 async function checkoutData(req, rows, body = {}) {
+  const itemIds = rows.map((r) => r.item_id);
   return {
     ...groupCart(rows),
+    reminders: await remindersFor(db, itemIds, itemIds), // last chance: "Did you also need ...?"
     projects: await loadProjects(req.contractorId, Number(body.proj_id)),
     note: body.note ?? '',
     noteMax: NOTE_MAX,

@@ -147,6 +147,16 @@ erDiagram
         date planned_date "MVP - Delivery Date Planned by the Seller"
     }
 
+    ReminderRules {
+        int rule_id PK "MVP - Unique ID"
+        string trigger_pattern "MVP - Bought Product Name Pattern (LIKE)"
+        int trigger_category_id FK "MVP - Only in This Category (optional)"
+        string suggest_pattern "MVP - Suggested Product Name Pattern (LIKE)"
+        int suggest_category_id FK "MVP - Suggested From This Category (optional)"
+        string reason "MVP - Why (shown to the Contractor)"
+        boolean is_active "MVP - Rule Switched On"
+    }
+
     Ratings {
         int rating_id PK "MVP - Unique ID"
         int order_id FK "MVP - Rated Order (one rating per order)"
@@ -239,6 +249,7 @@ erDiagram
     Listings |o--o{ OrderItems : "ordered as (MVP)"
     OrderItems ||--o{ RentalExtensions : "extended by (MVP)"
     PurchaseOrders ||--o| Ratings : "rated by (MVP)"
+    Categories |o--o{ ReminderRules : "triggers / suggests (MVP)"
     Users ||--o{ Ratings : "receives ratings (MVP)"
     Contractors ||--o{ Ratings : "gives ratings (MVP)"
 

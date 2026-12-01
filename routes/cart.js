@@ -4,12 +4,18 @@ const express = require('express');
 const db = require('../db');
 const { countCart, loadCartRows, groupCart } = require('../lib/cart');
 const { checkPeriod } = require('../lib/orders');
+const { remindersFor } = require('../lib/reminders');
 
 const router = express.Router();
 const QUANTITY_MAX = 1000000;
 
 // READ: the buyer's cart, grouped by seller (one order per seller), with totals.
-const loadCart = async (buyerId) => groupCart(await loadCartRows(db, buyerId));
+// With the reminders: products usually needed with the ones in the cart (not those already in it).
+async function loadCart(buyerId) {
+  const rows = await loadCartRows(db, buyerId);
+  const itemIds = rows.map((r) => r.item_id);
+  return { ...groupCart(rows), reminders: await remindersFor(db, itemIds, itemIds) };
+}
 
 // Send the cart fragment and, out of band, the new number for the menu badge.
 async function renderCart(req, res, opts = {}) {
