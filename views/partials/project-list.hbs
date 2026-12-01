@@ -73,8 +73,8 @@
             </td>
           </tr>
           {{else}}
-          <tr{{#if isCompleted}} class="text-muted"{{/if}}>
-            <td class="ps-3 fw-medium">{{proj_name}}</td>
+          <tr class="row-link{{#if isCompleted}} text-muted{{/if}}">
+            <td class="ps-3"><a href="/projects/{{proj_id}}" class="fw-medium stretched-link">{{proj_name}}</a></td>
             <td>{{#if proj_address}}{{proj_address}}{{else}}<span class="text-muted">-</span>{{/if}}</td>
             <td>
               {{#if isCompleted}}

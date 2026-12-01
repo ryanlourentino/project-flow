@@ -22,6 +22,8 @@ docker compose up --build
 Open http://localhost:3000 and log in with one of the demo accounts below. The first start builds the database:
 `db/init/01_etl.sql` loads the TSV files from `db/data`, then the numbered files `02` to `10` add the web app's tables
 and demo data, in order (this takes a little while). Reset the database with `docker compose down -v`.
+Uploaded project documents are stored in the `uploads/` folder (not in the database, not in git); after a database
+reset you can delete the files in `uploads/documents/` as well.
 MySQL is also reachable from a database tool at `127.0.0.1:3307` (user and password from `.env`).
 
 ## Project structure
@@ -47,7 +49,7 @@ Every page that changes data uses HTMX: the server sends back only the changed p
 | Categories | Admin manages, everyone browses | `/categories`, `/categories/manage` | Add category | Cards with search, products per category | Rename, description | Only when the category has no products |
 | Listings (My Products) | Supplier, Rental | `/listings` | Pick category and product (or add a new product, marked "New" until the Admin reviews it), set price, stock, minimum order, lead time | Own listings with search and pages | Price, stock, terms, description | With confirm |
 | Cart | Contractor | `/cart` | "Add to cart" on a product's offers page | Grouped by seller, with totals | Quantity (checked against stock and minimum order) | One line or all |
-| Projects | Contractor | `/projects` | Name, site address, phase | In construction order | Name, address, phase | Not while documents belong to it |
+| Projects | Contractor | `/projects` | Name, site address, phase; documents (PDF or photo, linked to an order) | In construction order; project page with its orders, money spent and documents | Name, address, phase | Not while documents or orders belong to it; documents can be edited (kind, title, order, replace the file) or deleted |
 | Orders | Contractor | `/orders` | Checkout: the cart becomes one order per seller, for a project; rentals with start and end date | My orders (newest first), one order with its lines | Cancel while Pending (stock back), Confirm received (materials), ask a rental extension, rate the seller (1-5 stars + comment, can be changed) | - |
 | Orders (seller) | Supplier, Rental | `/sales` | - | Incoming orders: New / In progress / Done, number of new orders on the tab | Accept or decline each line with a reason (partial accept, stock back, new total), planned delivery date, message; then Dispatched (materials) or On site (rentals); accept / decline rental extensions; Returned (machines available again) | - |
 | Admin: Suppliers | Admin | `/admin/suppliers` | - | Filter (waiting for review, approved, not reviewed, rejected), search, pages | Approve a legit company (certificate optional), Reject with a reason (hides the supplier's products from buyers), Undo | - |

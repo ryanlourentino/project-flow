@@ -24,9 +24,9 @@
         </thead>
         <tbody>
           {{#each listings}}
-          <tr>
+          <tr class="row-link">
             <td class="ps-3">
-              <a href="/items/{{item_id}}" class="fw-medium">{{item_name}}</a>
+              <a href="/items/{{item_id}}" class="fw-medium stretched-link">{{item_name}}</a>
               {{#unless is_reviewed}}<span class="badge rounded-pill badge-new fw-normal">New</span>{{/unless}}
               <div class="small text-muted">
                 {{#if is_rentable}}<span class="badge rounded-pill badge-rental fw-normal">Rental</span>{{/if}}

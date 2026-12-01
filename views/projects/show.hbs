@@ -1,0 +1,49 @@
+<div class="eyebrow"><a href="/projects">Projects</a></div>
+<h1 class="mb-1">{{project.proj_name}}</h1>
+<p class="text-muted mb-4">
+  {{#if project.proj_phase}}<span class="badge rounded-pill badge-status fw-normal">{{project.proj_phase}}</span>{{/if}}
+  {{#if project.proj_address}}{{project.proj_address}}{{else}}No site address yet{{/if}}
+</p>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card stat-tile h-100"><div class="card-body">
+    <div class="eyebrow mb-1">Orders</div><div class="stat-value">{{orders.length}}</div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card stat-tile h-100"><div class="card-body">
+    <div class="eyebrow mb-1">Spent</div><div class="stat-value">{{money spent}}</div>
+    <div class="small text-muted">Declined and cancelled orders not counted</div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card stat-tile h-100"><div class="card-body">
+    <div class="eyebrow mb-1">Documents</div><div class="stat-value">{{documents.length}}</div>
+  </div></div></div>
+</div>
+
+<h2 class="h5">Orders for this project</h2>
+{{#if orders.length}}
+<div class="card shadow-sm mb-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr class="small text-uppercase text-nowrap">
+          <th class="ps-3">Order</th><th>Seller</th><th class="text-end">Total</th><th class="pe-3">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each orders}}
+        <tr class="row-link">
+          <td class="ps-3 text-nowrap"><a href="/orders/{{order_id}}" class="fw-medium stretched-link">#{{order_id}}</a>
+            <div class="small text-muted">{{date ordered_at}}</div></td>
+          <td>{{seller_name}}</td>
+          <td class="text-end fw-semibold">{{money total_value}}</td>
+          <td class="pe-3"><span class="badge rounded-pill badge-status fw-normal">{{order_status}}</span></td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{else}}
+<p class="text-muted mb-4">No orders for this project yet. Choose this project at checkout.</p>
+{{/if}}
+
+{{> project-documents}}

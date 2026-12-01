@@ -152,10 +152,15 @@ html { scrollbar-gutter: stable; }
 /* ---------- Orders ---------- */
 .badge-status { background-color: #ffffff; color: var(--pf-black); border: 1px solid var(--pf-gray-500); }
 
-/* A table row that opens a page when clicked anywhere: the row's main link gets Bootstrap's "stretched-link",
-   whose invisible layer covers the nearest element with position: relative = the row. */
+/* Clickable rows: a table row that opens a page when clicked anywhere (not only on its text).
+   How to use: <tr class="row-link"> and put "stretched-link" on the row's main link. Bootstrap's stretched-link
+   adds an invisible layer that covers the nearest element with position: relative = the row.
+   Every other control in the row (Edit / Delete buttons, other links, inputs) is lifted above that layer
+   (z-index 2), so it still does its own job. Use this for every list whose rows open a page. */
 .row-link { position: relative; }
 .row-link:hover .stretched-link { text-decoration: underline; }
+.row-link a:not(.stretched-link), .row-link button, .row-link input, .row-link select, .row-link textarea,
+.row-link label, .row-link details, .row-link form { position: relative; z-index: 2; }
 
 /* ---------- Ratings ---------- */
 .rating-stars { letter-spacing: 0.05em; color: var(--pf-black); }

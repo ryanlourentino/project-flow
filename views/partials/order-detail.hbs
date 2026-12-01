@@ -88,7 +88,17 @@
             <dt class="fw-normal text-muted">Delivery address</dt><dd>{{order.delivery_address}}</dd>
             {{#if order.planned_date}}<dt class="fw-normal text-muted">Planned delivery</dt><dd>{{date order.planned_date}}</dd>{{/if}}
             {{#if order.note}}<dt class="fw-normal text-muted">Your note</dt><dd>{{order.note}}</dd>{{/if}}
-            {{#if order.seller_note}}<dt class="fw-normal text-muted">Seller's message</dt><dd class="mb-0">{{order.seller_note}}</dd>{{/if}}
+            {{#if order.seller_note}}<dt class="fw-normal text-muted">Seller's message</dt><dd>{{order.seller_note}}</dd>{{/if}}
+            {{#if order.proj_id}}
+            <dt class="fw-normal text-muted">Documents</dt>
+            <dd class="mb-0">
+              {{#each order.documents}}
+              <div><a href="/projects/{{../order.proj_id}}/documents/{{doc_id}}/file" target="_blank" rel="noopener">{{title}}</a>
+                <span class="text-muted">({{doc_type}})</span></div>
+              {{/each}}
+              <a href="/projects/{{order.proj_id}}?order={{order.order_id}}#documents">{{#if order.documents.length}}Add another document{{else}}Add the delivery receipt{{/if}} &rarr;</a>
+            </dd>
+            {{/if}}
           </dl>
           {{#if order.canReceive}}
           <hr>

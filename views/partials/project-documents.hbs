@@ -1,0 +1,116 @@
+{{!-- Documents of one project: upload form + list. HTMX swaps this whole part after an upload or delete.
+      hx-encoding="multipart/form-data": a file can only be sent in this format (not as normal form fields). --}}
+<section id="documents" hx-target="#documents" hx-swap="outerHTML">
+  <h2 class="h5">Documents</h2>
+  {{#if error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/if}}
+  {{#if message}}<div class="alert alert-success" role="status">{{message}}</div>{{/if}}
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-header bg-primary-subtle fw-semibold">Upload a document</div>
+    <div class="card-body">
+      <form hx-post="/projects/{{project.proj_id}}/documents" hx-encoding="multipart/form-data" class="row g-3 align-items-end">
+        <div class="col-md-3">
+          <label for="doc-type" class="form-label small fw-semibold">Kind</label>
+          <select id="doc-type" name="doc_type" class="form-select">
+            {{#each docTypeOptions}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label for="doc-title" class="form-label small fw-semibold">Title</label>
+          <input id="doc-title" type="text" name="title" value="{{typedTitle}}" maxlength="{{titleMax}}" class="form-control"
+                 placeholder="e.g. Delivery note cement, 12 Dec">
+        </div>
+        <div class="col-md-5">
+          <label for="doc-order" class="form-label small fw-semibold">For order (optional)</label>
+          <select id="doc-order" name="order_id" class="form-select">
+            <option value="">No order</option>
+            {{#each orderOptions}}<option value="{{order_id}}" {{#if selected}}selected{{/if}}>#{{order_id}} &middot; {{seller_name}} &middot; {{order_status}}</option>{{/each}}
+          </select>
+        </div>
+        <div class="col-md-9">
+          <label for="doc-file" class="form-label small fw-semibold">File</label>
+          <input id="doc-file" type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+                 class="form-control">
+          <div class="form-text">PDF or a photo (JPG, PNG, WEBP), at most {{maxMb}} MB. Without a title, the file name is used.</div>
+        </div>
+        <div class="col-md-3 text-end">
+          <button type="submit" class="btn btn-primary w-100">Upload</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {{#if documents.length}}
+  <div class="card shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr class="small text-uppercase text-nowrap">
+            <th class="ps-3">Document</th><th>Kind</th><th>Order</th><th>Uploaded</th><th class="pe-3 text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each documents}}
+          {{#if editing}}
+          {{!-- Edit form for this document: kind, title, order, and optionally a new file. --}}
+          <tr class="table-primary">
+            <td colspan="5" class="px-3">
+              <form hx-put="/projects/{{../project.proj_id}}/documents/{{doc_id}}" hx-encoding="multipart/form-data"
+                    class="row g-2 align-items-end py-2">
+                <div class="col-md-3">
+                  <label for="edit-doc-type" class="form-label small fw-semibold">Kind</label>
+                  <select id="edit-doc-type" name="doc_type" class="form-select form-select-sm">
+                    {{#each editTypeOptions}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+                  </select>
+                </div>
+                <div class="col-md-5">
+                  <label for="edit-doc-title" class="form-label small fw-semibold">Title</label>
+                  <input id="edit-doc-title" type="text" name="title" value="{{editTitle}}" maxlength="{{@root.titleMax}}" required autofocus
+                         class="form-control form-control-sm">
+                </div>
+                <div class="col-md-4">
+                  <label for="edit-doc-order" class="form-label small fw-semibold">For order</label>
+                  <select id="edit-doc-order" name="order_id" class="form-select form-select-sm">
+                    <option value="">No order</option>
+                    {{#each editOrderOptions}}<option value="{{order_id}}" {{#if selected}}selected{{/if}}>#{{order_id}} &middot; {{seller_name}} &middot; {{order_status}}</option>{{/each}}
+                  </select>
+                </div>
+                <div class="col-md-8">
+                  <label for="edit-doc-file" class="form-label small fw-semibold">Replace the file (optional)</label>
+                  <input id="edit-doc-file" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+                         class="form-control form-control-sm">
+                  <div class="form-text">Now: {{file_name}} ({{size}}). Leave empty to keep it.</div>
+                </div>
+                <div class="col-md-4 text-end">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/projects/{{../project.proj_id}}/documents">Cancel</button>
+                  <button type="submit" class="btn btn-sm btn-dark">Save</button>
+                </div>
+              </form>
+            </td>
+          </tr>
+          {{else}}
+          <tr class="row-link">
+            <td class="ps-3">
+              <a href="/projects/{{../project.proj_id}}/documents/{{doc_id}}/file" target="_blank" rel="noopener" class="fw-medium stretched-link">{{title}}</a>
+              <div class="small text-muted">{{#if isImage}}Photo{{else}}PDF{{/if}} &middot; {{file_name}} &middot; {{size}}</div>
+            </td>
+            <td><span class="badge rounded-pill badge-status fw-normal">{{doc_type}}</span></td>
+            <td>{{#if order_id}}<a href="/orders/{{order_id}}">#{{order_id}}</a>{{else}}<span class="text-muted">-</span>{{/if}}</td>
+            <td class="small text-nowrap">{{date uploaded_at}}</td>
+            <td class="pe-3 text-end text-nowrap">
+              <a href="/projects/{{../project.proj_id}}/documents/{{doc_id}}/file" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">Open</a>
+              <button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/projects/{{../project.proj_id}}/documents/{{doc_id}}/edit">Edit</button>
+              <button type="button" class="btn btn-sm btn-outline-danger" hx-delete="/projects/{{../project.proj_id}}/documents/{{doc_id}}"
+                      hx-confirm="Delete &quot;{{title}}&quot;? The file is removed.">Delete</button>
+            </td>
+          </tr>
+          {{/if}}
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {{else}}
+  <p class="text-muted">No documents yet. Upload delivery receipts, bills, QA checklists or site photos here.</p>
+  {{/if}}
+</section>

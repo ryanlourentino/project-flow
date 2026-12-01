@@ -58,8 +58,8 @@
       </thead>
       <tbody>
         {{#each offers}}
-        <tr{{#unless stock}} class="text-muted"{{/unless}}>
-          <td class="ps-3"><a href="/items/{{item_id}}" class="fw-medium">{{item_name}}</a></td>
+        <tr class="row-link{{#unless stock}} text-muted{{/unless}}">
+          <td class="ps-3"><a href="/items/{{item_id}}" class="fw-medium stretched-link">{{item_name}}</a></td>
           <td><span class="badge rounded-pill text-bg-light border fw-normal">{{category_name}}</span></td>
           <td class="text-end text-nowrap"><span class="fw-semibold">{{money price}}</span> <span class="small text-muted">/ {{unit}}</span></td>
           <td class="text-end">{{#if stock}}{{stock}}{{else}}<span class="badge text-bg-danger">Sold out</span>{{/if}}</td>
