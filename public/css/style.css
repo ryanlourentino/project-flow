@@ -187,3 +187,8 @@ html { scrollbar-gutter: stable; }
 .reminder-icon { width: 1.1rem; height: 1.1rem; fill: #b38600; vertical-align: -0.2rem; margin-right: 0.25rem; }
 .reminder-card .list-group-item { background-color: #fffdf3; }
 .reminder-product { background-color: #ffffff; }
+
+/* The commission tile on Manage > Orders & commission: the platform's own money, with a black border.
+   Money values in tiles stay on one line and shrink a little, so "$3,701,925.44" never breaks. */
+.commission-tile { border-color: var(--pf-black); }
+.stat-value-money { font-size: clamp(1.8rem, 2.4vw, 2.4rem); white-space: nowrap; }

@@ -1,0 +1,61 @@
+<div id="admin-order-results">
+  {{!-- Filter buttons, with how many orders each one has (for the current search). A new filter starts on page 1. --}}
+  <div class="d-flex flex-wrap gap-2 mb-3" hx-target="#admin-order-results" hx-swap="outerHTML" hx-include="#admin-order-search">
+    {{#each filters}}
+    <button type="button" class="btn btn-sm {{#if active}}btn-dark{{else}}btn-outline-dark{{/if}}"
+            hx-get="/admin/orders/results" hx-vals='{"filter": "{{key}}"}'>{{label}} ({{count}})</button>
+    {{/each}}
+  </div>
+  {{!-- The current filter, sent along with the search and the page buttons. --}}
+  <input type="hidden" id="admin-order-filter" name="filter" value="{{filter}}">
+
+  {{#if matchCount}}
+  <p class="text-muted small mb-2">Showing {{fromRow}}-{{toRow}} of {{matchCount}}{{#if q}} matching "<strong>{{q}}</strong>"{{/if}}</p>
+  <div class="card shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr class="small text-uppercase text-nowrap">
+            <th class="ps-3">Order</th>
+            <th>Buyer</th>
+            <th>Seller</th>
+            <th class="text-end">Products</th>
+            <th class="text-end">Value</th>
+            <th class="text-end">Commission</th>
+            <th class="pe-3">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each orders}}
+          {{!-- row-link + stretched-link: the whole row opens the order. --}}
+          <tr class="row-link">
+            <td class="ps-3 text-nowrap">
+              <a href="/admin/orders/{{order_id}}" class="fw-medium stretched-link">#{{order_id}}</a>
+              <div class="small text-muted">{{date ordered_at}}</div>
+            </td>
+            <td>{{buyer_name}}{{#if proj_name}}<div class="small text-muted">{{proj_name}}</div>{{/if}}</td>
+            <td>
+              <a href="/sellers/{{seller_id}}">{{seller_name}}</a>
+              <div class="small">{{#if isRental}}<span class="badge rounded-pill badge-rental fw-normal">Rental</span>{{else}}<span class="text-muted">Materials</span>{{/if}}</div>
+            </td>
+            <td class="text-end">{{line_count}}</td>
+            <td class="text-end fw-semibold text-nowrap">{{money total_value}}</td>
+            <td class="text-end text-nowrap">
+              {{#if feeEarned}}<span class="fw-semibold">{{money fee}}</span>
+              {{else if feeExpected}}<span>{{money fee}}</span><div class="small text-muted">expected</div>
+              {{else if feeLater}}<span class="small text-muted">{{rate}} when accepted</span>
+              {{else}}<span class="text-muted">-</span>{{/if}}
+              {{#if feeEarned}}<div class="small text-muted">{{rate}}</div>{{/if}}
+            </td>
+            <td class="pe-3 text-nowrap"><span class="badge rounded-pill badge-status fw-normal">{{order_status}}</span></td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {{> pager pager=pager url="/admin/orders/results" target="#admin-order-results" include="#admin-order-search, #admin-order-filter"}}
+  {{else}}
+  <p class="text-muted">No orders{{#if q}} match "<strong>{{q}}</strong>"{{/if}}.</p>
+  {{/if}}
+</div>

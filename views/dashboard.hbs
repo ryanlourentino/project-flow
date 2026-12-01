@@ -15,7 +15,7 @@
       the whole card clickable). --}}
 <div class="row g-3 mb-3">
   {{#each tiles}}
-  <div class="col-md-4">
+  <div class="{{#if @root.tileCol}}{{@root.tileCol}}{{else}}col-md-4{{/if}}">
     <div class="card stat-tile h-100{{#if link}} stat-tile-link{{/if}}">
       <div class="card-body">
         <div class="eyebrow mb-1">{{label}}</div>
