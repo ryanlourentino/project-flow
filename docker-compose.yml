@@ -33,6 +33,7 @@ services:
       - "${APP_PORT}:3000"
     volumes:
       - ./public/uploads:/app/public/uploads   # uploaded product photos survive restarts
+      - ./uploads:/app/uploads                 # project documents: private (the app sends them only to their owner)
 
 volumes:
   dbStorage:

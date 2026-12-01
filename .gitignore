@@ -2,5 +2,7 @@ node_modules/
 .env
 public/uploads/*
 !public/uploads/.gitkeep
+uploads/*
+!uploads/.gitkeep
 .DS_Store
 *.log

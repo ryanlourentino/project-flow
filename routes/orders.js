@@ -193,7 +193,7 @@ router.get('/', safe(async (req, res) => {
 async function loadOrder(contractorId, orderId) {
   const [found] = await db.execute(
     `SELECT po.order_id, po.ordered_at, po.answered_at, po.order_status, po.total_value, po.delivery_address, po.note,
-            po.planned_date, po.seller_note,
+            po.planned_date, po.seller_note, po.proj_id,
             u.user_id AS seller_id, u.company_name AS seller_name, u.account_type AS seller_type,
             u.email AS seller_email, u.phone AS seller_phone, p.proj_name
        FROM PurchaseOrders po
@@ -219,8 +219,14 @@ async function loadOrder(contractorId, orderId) {
   const running = isRental && ['Accepted', 'On site'].includes(order.order_status);
   const [ratings] = await db.execute(
     'SELECT stars, comment, created_at, updated_at FROM Ratings WHERE order_id = ?', [order.order_id]);
+  // Documents of the project that belong to this order (e.g. its delivery receipt).
+  const [documents] = await db.execute(
+    'SELECT doc_id, doc_type, title FROM ProjectDocumentation WHERE order_id = ? ORDER BY uploaded_at, doc_id',
+    [order.order_id]
+  );
   return {
     ...order,
+    documents,
     isRental,
     rating: ratings[0], // undefined until the Contractor rates
     canRate: ['Delivered', 'Returned'].includes(order.order_status), // only finished orders are rated
