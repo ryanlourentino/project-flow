@@ -5,6 +5,7 @@ const db = require('../db');
 const { requireLogin } = require('../middleware/auth');
 const { adminCounts } = require('../middleware/admin');
 const { loadSummary } = require('../lib/commission');
+const { STATUS_GROUPS, CONTACT_SHARED } = require('../lib/orders');
 
 const router = express.Router();
 const NOTIFICATIONS_SHOWN = 5; // latest notifications on the dashboard
@@ -14,6 +15,35 @@ const moneyFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency
 const moneyText = (value) => moneyFormat.format(Number(value));
 const toCents = (price) => Math.round(Number(price) * 100); // money is added up in cents, like in the cart
 const word = (count, one, many) => (Number(count) === 1 ? one : many);
+const count = (n, one, many) => `${n} ${word(n, one, many)}`;
+const FOUR_TILES = 'col-md-6 col-xl-3'; // four tiles in one row on a wide screen
+
+// Status lists into SQL: they come from lib/orders.js, never from the request.
+const inList = (statuses) => statuses.map((st) => `'${st}'`).join(', ');
+const OPEN = [...STATUS_GROUPS.new, ...STATUS_GROUPS.active]; // Pending, Accepted, Dispatched, On site
+const FINISHED = ['Delivered', 'Returned'];
+
+// The latest orders placed through Project Flow, for the table under the tiles.
+// who: 'contractor' (the Contractor's orders, showing the seller) or 'seller' (orders received, showing the buyer).
+async function latestOrders(who, id) {
+  const [rows] = await db.execute(
+    `SELECT po.order_id, po.ordered_at, po.order_status, po.total_value,
+            ${who === 'seller' ? 'buyer.company_name' : 'seller.company_name'} AS party
+       FROM PurchaseOrders po
+       JOIN Users seller ON seller.user_id = po.seller_id
+       JOIN Contractors c ON c.contractor_id = po.contractor_id
+       JOIN Users buyer ON buyer.user_id = c.user_id
+      WHERE ${who === 'seller' ? 'po.seller_id' : 'po.contractor_id'} = ?
+      ORDER BY po.ordered_at DESC, po.order_id DESC
+      LIMIT 5`,
+    [id]
+  );
+  return rows.map((r) => ({
+    ...r,
+    href: `${who === 'seller' ? '/sales' : '/orders'}/${r.order_id}`,
+    isNew: who === 'seller' && r.order_status === 'Pending',
+  }));
+}
 
 // ---------- Contractor: cart, projects and past purchases ----------
 async function contractorData(user) {
@@ -35,39 +65,68 @@ async function contractorData(user) {
     [contractorId]
   );
 
-  // Past purchases come from the source data (the ETL loaded them as PurchaseOrders).
+  // Orders placed through Project Flow (they have a seller): what is open, and what waits for the Contractor
+  // (confirm that a dispatched delivery arrived; rate a finished order).
   const [[orders]] = await db.execute(
-    'SELECT COUNT(*) AS total, COALESCE(SUM(total_value), 0) AS spent FROM PurchaseOrders WHERE contractor_id = ?',
+    `SELECT COALESCE(SUM(order_status IN (${inList(OPEN)})), 0) AS open,
+            COALESCE(SUM(order_status = 'Pending'), 0) AS waiting,
+            COALESCE(SUM(order_status = 'Dispatched'), 0) AS to_confirm,
+            COALESCE(SUM(order_status IN (${inList(FINISHED)})
+                         AND NOT EXISTS (SELECT 1 FROM Ratings r WHERE r.order_id = po.order_id)), 0) AS to_rate,
+            COALESCE(SUM(order_status IN (${inList(CONTACT_SHARED)})), 0) AS bought,
+            COALESCE(SUM(IF(order_status IN (${inList(CONTACT_SHARED)}), total_value, 0)), 0) AS spent
+       FROM PurchaseOrders po WHERE contractor_id = ? AND seller_id IS NOT NULL`,
     [contractorId]
   );
-  const [recentOrders] = await db.execute(
+  // Earlier purchases come from the source data (the ETL loaded them as PurchaseOrders, without a seller).
+  const [[history]] = await db.execute(
+    'SELECT COUNT(*) AS total FROM PurchaseOrders WHERE contractor_id = ? AND seller_id IS NULL', [contractorId]);
+  const [historyOrders] = await db.execute(
     `SELECT po.order_date, po.order_status, po.total_value, oi.quantity, i.item_id, i.item_name, i.unit
        FROM PurchaseOrders po
        JOIN OrderItems oi ON oi.order_id = po.order_id
        JOIN Items i       ON i.item_id = oi.item_id
-      WHERE po.contractor_id = ?
+      WHERE po.contractor_id = ? AND po.seller_id IS NULL
       ORDER BY po.order_date DESC, po.order_id DESC
       LIMIT 5`,
     [contractorId]
   );
 
   const active = Number(projects.active);
-  const orderCount = Number(orders.total);
+  const open = Number(orders.open);
+  const toConfirm = Number(orders.to_confirm);
+  const toRate = Number(orders.to_rate);
+  // What the Contractor should do first; otherwise what is waiting for the sellers.
+  const todo = [
+    toConfirm && `${toConfirm} to confirm received`,
+    toRate && `${toRate} to rate`,
+    Number(orders.waiting) && `${orders.waiting} waiting for sellers`,
+  ].filter(Boolean);
+  const bought = Number(orders.bought);
+  const historyCount = Number(history.total);
   return {
     tiles: [
+      { label: 'Open orders', value: open, unit: word(open, 'order', 'orders'),
+        note: todo.length ? todo.join(' · ') : 'Nothing open right now', link: '/orders', alert: toConfirm + toRate > 0 },
       { label: 'In your cart', value: cartRows.length, unit: word(cartRows.length, 'offer', 'offers'),
         note: cartRows.length ? `Total ${moneyText(cartCents / 100)}` : 'Compare offers and add them', link: '/cart' },
       { label: 'Active projects', value: active, unit: word(active, 'project', 'projects'),
         note: `${projects.total} in total`, link: '/projects' },
-      { label: 'Past purchases', value: orderCount, unit: word(orderCount, 'order', 'orders'),
-        note: `${moneyText(orders.spent)} in total` },
+      { label: 'Total bought', text: moneyText(orders.spent), money: true,
+        note: `${count(bought, 'order', 'orders')} on Project Flow${historyCount ? ` · ${historyCount} earlier` : ''}`, link: '/orders' },
     ],
+    tileCol: FOUR_TILES,
     quickLinks: [
       { label: 'Browse categories', href: '/categories', primary: true },
       { label: 'Open cart', href: '/cart' },
+      { label: 'My orders', href: '/orders' },
       { label: 'My projects', href: '/projects' },
     ],
-    recentOrders,
+    latest: await latestOrders('contractor', contractorId),
+    latestTitle: 'Your latest orders',
+    latestParty: 'Seller',
+    latestAll: '/orders',
+    historyOrders,
   };
 }
 
@@ -89,13 +148,30 @@ async function sellerData(user) {
   const [supplierRows] = await db.execute(
     'SELECT iso_certification, verification_status, review_note FROM Suppliers WHERE user_id = ?', [user.user_id]);
   const supplier = supplierRows[0]; // undefined for a Rental partner (they have no verification yet)
+  // Orders received: new ones to answer first, then those in progress and finished.
+  const [[orders]] = await db.execute(
+    `SELECT COALESCE(SUM(order_status = 'Pending'), 0) AS new_orders,
+            COALESCE(SUM(order_status IN (${inList(STATUS_GROUPS.active)})), 0) AS active,
+            COALESCE(SUM(order_status IN (${inList(FINISHED)})), 0) AS finished
+       FROM PurchaseOrders WHERE seller_id = ?`,
+    [user.user_id]
+  );
+  // The rating buyers see next to every offer (the average of all ratings).
+  const [[rating]] = await db.execute(
+    'SELECT COUNT(*) AS ratings, AVG(stars) AS average FROM Ratings WHERE seller_id = ?', [user.user_id]);
 
   const onSale = Number(listings.on_sale);
+  const newOrders = Number(orders.new_orders);
+  const ratings = Number(rating.ratings);
   const tiles = [
+    { label: 'New orders', value: newOrders, unit: 'to answer',
+      note: `${orders.active} in progress · ${orders.finished} finished`, link: '/sales', alert: newOrders > 0 },
+    ratings
+      ? { label: 'Your rating', value: Number(rating.average).toFixed(1), unit: 'of 5 ★',
+        note: `from ${count(ratings, 'rating', 'ratings')}`, link: `/sellers/${user.user_id}` }
+      : { label: 'Your rating', text: 'No ratings yet', note: 'Buyers rate finished orders', link: `/sellers/${user.user_id}` },
     { label: 'On sale', value: onSale, unit: word(onSale, 'product', 'products'),
-      note: `${listings.total} listed, ${listings.sold_out} sold out`, link: '/listings' },
-    { label: 'In buyers\' carts', value: Number(buyers), unit: word(buyers, 'contractor', 'contractors'),
-      note: 'have your products in their cart' },
+      note: `${listings.sold_out} sold out · in ${count(Number(buyers), "buyer's cart", "buyers' carts")}`, link: '/listings' },
   ];
   if (supplier) {
     const status = supplier.verification_status;
@@ -109,12 +185,18 @@ async function sellerData(user) {
 
   return {
     tiles,
+    tileCol: FOUR_TILES,
     quickLinks: [
-      { label: 'Add a product', href: '/listings', primary: true },
+      { label: 'Answer orders', href: '/sales', primary: newOrders > 0 },
+      { label: 'Add a product', href: '/listings', primary: newOrders === 0 },
       { label: 'My seller page', href: `/sellers/${user.user_id}` },
       { label: 'Browse categories', href: '/categories' },
     ],
     isRejected: supplier !== undefined && supplier.verification_status === 'Rejected',
+    latest: await latestOrders('seller', user.user_id),
+    latestTitle: 'Latest orders received',
+    latestParty: 'Buyer',
+    latestAll: '/sales?filter=all',
   };
 }
 
@@ -140,7 +222,7 @@ async function adminData() {
         note: `+ ${moneyText(fees.expected)} still to come`,
         link: '/admin/orders' },
     ],
-    tileCol: 'col-md-6 col-xl-3', // four tiles in one row
+    tileCol: FOUR_TILES,
     quickLinks: [
       { label: 'Review suppliers', href: '/admin/suppliers?filter=waiting', primary: true },
       { label: 'New products', href: '/admin/products' },
