@@ -12,15 +12,15 @@
 {{/if}}
 
 {{!-- Tiles: a few numbers for this account type. A tile with a link opens that page (stretched-link makes
-      the whole card clickable). --}}
+      the whole card clickable). alert: something waits for this user (black border). --}}
 <div class="row g-3 mb-3">
   {{#each tiles}}
   <div class="{{#if @root.tileCol}}{{@root.tileCol}}{{else}}col-md-4{{/if}}">
-    <div class="card stat-tile h-100{{#if link}} stat-tile-link{{/if}}">
+    <div class="card stat-tile h-100{{#if link}} stat-tile-link{{/if}}{{#if alert}} stat-tile-alert{{/if}}">
       <div class="card-body">
         <div class="eyebrow mb-1">{{label}}</div>
         {{#if text}}
-        <div class="stat-value">{{text}}</div>
+        <div class="stat-value{{#if money}} stat-value-money{{/if}}">{{text}}</div>
         {{else}}
         <div><span class="stat-value">{{value}}</span> <span class="text-muted">{{unit}}</span></div>
         {{/if}}
@@ -61,8 +61,49 @@
   {{/if}}
 </div>
 
-{{#if recentOrders.length}}
-<h2 class="h5 mt-4">Recent purchases</h2>
+{{!-- The latest orders through Project Flow (the Contractor's own, or those a seller received).
+      The whole row opens the order. --}}
+{{#if latestTitle}}
+<div class="d-flex justify-content-between align-items-baseline mt-4 mb-2">
+  <h2 class="h5 mb-0">{{latestTitle}}</h2>
+  {{#if latest.length}}<a href="{{latestAll}}" class="small">See all &rarr;</a>{{/if}}
+</div>
+{{#if latest.length}}
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr class="small text-uppercase text-nowrap">
+          <th class="ps-3">Order</th>
+          <th>{{latestParty}}</th>
+          <th class="text-end">Total</th>
+          <th class="pe-3">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each latest}}
+        <tr class="row-link">
+          <td class="ps-3 text-nowrap"><a href="{{href}}" class="fw-medium stretched-link">#{{order_id}}</a>
+            <span class="small text-muted ms-1">{{date ordered_at}}</span></td>
+          <td>{{party}}</td>
+          <td class="text-end fw-semibold text-nowrap">{{money total_value}}</td>
+          <td class="pe-3 text-nowrap">
+            {{#if isNew}}<span class="badge rounded-pill text-bg-dark fw-normal">New: answer</span>
+            {{else}}<span class="badge rounded-pill badge-status fw-normal">{{order_status}}</span>{{/if}}
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{else}}
+<p class="text-muted">No orders yet.</p>
+{{/if}}
+{{/if}}
+
+{{#if historyOrders.length}}
+<h2 class="h5 mt-4">Earlier purchases</h2>
 <div class="card shadow-sm">
   <div class="table-responsive">
     <table class="table align-middle mb-0">
@@ -76,7 +117,7 @@
         </tr>
       </thead>
       <tbody>
-        {{#each recentOrders}}
+        {{#each historyOrders}}
         <tr class="row-link">
           <td class="ps-3 text-nowrap">{{date order_date}}</td>
           <td><a href="/items/{{item_id}}" class="stretched-link">{{item_name}}</a></td>
@@ -89,5 +130,5 @@
     </table>
   </div>
 </div>
-<p class="small text-muted mt-2">Purchases from the source data. Ordering from the cart comes in Assignment #5.</p>
+<p class="small text-muted mt-2">Purchases from the source data, before Project Flow.</p>
 {{/if}}

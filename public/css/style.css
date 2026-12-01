@@ -192,3 +192,6 @@ html { scrollbar-gutter: stable; }
    Money values in tiles stay on one line and shrink a little, so "$3,701,925.44" never breaks. */
 .commission-tile { border-color: var(--pf-black); }
 .stat-value-money { font-size: clamp(1.8rem, 2.4vw, 2.4rem); white-space: nowrap; }
+
+/* A dashboard tile with something waiting for the user (new orders to answer, deliveries to confirm, orders to rate). */
+.stat-tile-alert { border-color: var(--pf-black); box-shadow: inset 4px 0 0 var(--pf-black); }
