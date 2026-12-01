@@ -50,9 +50,9 @@
             </td>
           </tr>
           {{else}}
-          <tr>
+          <tr class="row-link">
             <td class="ps-3">
-              <a href="/sellers/{{user_id}}" class="fw-medium">{{company_name}}</a>
+              <a href="/sellers/{{user_id}}" class="fw-medium stretched-link">{{company_name}}</a>
               {{#if location}}<div class="small text-muted">{{location}}</div>{{/if}}
             </td>
             <td class="small">{{#if iso_certification}}{{iso_certification}}{{else}}<span class="text-muted">-</span>{{/if}}</td>

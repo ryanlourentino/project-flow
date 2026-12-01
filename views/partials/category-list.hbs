@@ -35,8 +35,8 @@
                 </td>
             </tr>
             {{else}}
-            <tr>
-                <td><a href="/categories/{{category_id}}">{{category_name}}</a></td>
+            <tr class="row-link">
+                <td><a href="/categories/{{category_id}}" class="stretched-link">{{category_name}}</a></td>
                 <td>{{#if description}}{{description}}{{else}}<span class="text-muted">-</span>{{/if}}</td>
                 <td class="text-end">{{item_count}}</td>
                 {{#if @root.isAdmin}}

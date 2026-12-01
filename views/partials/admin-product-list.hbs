@@ -76,9 +76,9 @@
             </td>
           </tr>
           {{else}}
-          <tr>
+          <tr class="row-link">
             <td class="ps-3">
-              <a href="/items/{{item_id}}" class="fw-medium">{{item_name}}</a> <span class="small text-muted">/ {{unit}}</span>
+              <a href="/items/{{item_id}}" class="fw-medium stretched-link">{{item_name}}</a> <span class="small text-muted">/ {{unit}}</span>
               {{#if is_rentable}}<div><span class="badge rounded-pill badge-rental fw-normal">Rental</span></div>{{/if}}
             </td>
             <td>{{category_name}}</td>
