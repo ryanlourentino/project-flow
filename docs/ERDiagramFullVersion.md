@@ -104,8 +104,14 @@ erDiagram
     ProjectDocumentation {
         int doc_id PK "MVP - Unique Document ID"
         int proj_id FK "MVP - Links to Project"
-        string doc_type "MVP - OCR Receipt / QA Checklist"
-        string doc_url "MVP - Cloud Storage Link"
+        int order_id FK "MVP - Order It Belongs To (optional)"
+        string doc_type "MVP - Delivery receipt/Bill/QA checklist/Site photo/Other"
+        string title "MVP - Short Title"
+        string doc_url "MVP - Stored File (private, sent only to the owner)"
+        string file_name "MVP - Original File Name"
+        string mime_type "MVP - PDF/JPG/PNG/WEBP"
+        int file_size "MVP - Size in Bytes"
+        datetime uploaded_at "MVP - Uploaded On"
     }
 
     MasterSchedules {
@@ -216,6 +222,7 @@ erDiagram
     Contractors ||--o{ PurchaseOrders : "places (MVP)"
     
     Projects ||--o{ ProjectDocumentation : "stores OCR/QA docs (MVP)"
+    PurchaseOrders |o--o{ ProjectDocumentation : "has receipts (MVP)"
     Projects ||--o| MasterSchedules : "tracked by (ADV)"
     Projects ||--o{ PurchaseOrders : "requires (MVP)"
 
