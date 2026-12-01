@@ -9,6 +9,7 @@
   --pf-gray-500: #8a8a8a;
   --pf-gray-200: #e4e4e4;
   --pf-gray-100: #f4f4f4;
+  --pf-safety: #f2b705;     /* safety yellow (hard hats, hazard tape): only for the reminders box */
   --pf-slate: #2e3b52;      /* the only accent colour, from the proposal's building photo: Rental badges */
 
   /* Bootstrap reads these variables, so changing them recolors buttons, links, badges... */
@@ -173,3 +174,16 @@ html { scrollbar-gutter: stable; }
 .star-input label:hover,
 .star-input label:hover ~ label { color: var(--pf-black); }
 .star-input input:focus-visible + label { outline: 2px solid var(--pf-black); outline-offset: 2px; border-radius: 2px; }
+
+/* ---------- Auxiliary material reminders ---------- */
+.reminder-product { display: block; max-width: 20rem; padding: 0.4rem 0.65rem; border: 1px solid var(--pf-gray-200);
+  border-radius: 0.5rem; transition: border-color 0.15s, transform 0.15s; }
+.reminder-product:hover { border-color: var(--pf-black); transform: translateY(-1px); }
+
+/* Reminders stand out in safety yellow: a thick yellow edge and a light yellow header. */
+.reminder-card { border: 1px solid #ecd27a; border-left: 6px solid var(--pf-safety); }
+.reminder-header { background-color: #fff6d6; border-bottom-color: #ecd27a; }
+.reminder-footer { background-color: #fffdf3; border-top-color: #f3e6b5; }
+.reminder-icon { width: 1.1rem; height: 1.1rem; fill: #b38600; vertical-align: -0.2rem; margin-right: 0.25rem; }
+.reminder-card .list-group-item { background-color: #fffdf3; }
+.reminder-product { background-color: #ffffff; }

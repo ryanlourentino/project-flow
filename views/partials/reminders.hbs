@@ -1,0 +1,31 @@
+{{!-- Auxiliary material reminders (lib/reminders.js): products usually needed with the ones in view.
+      Use: {{> reminders reminders=reminders heading="Don't forget" showTriggers=true}}
+      Each suggested product is a whole clickable box that opens its offers. --}}
+{{#if reminders.length}}
+<div class="card shadow-sm mb-3 reminder-card">
+  <div class="card-header reminder-header">
+    <svg class="reminder-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 0 0-2.7 8.1c.4.3.7.8.7 1.3V12h4v-1.1c0-.5.3-1 .7-1.3A4.5 4.5 0 0 0 8 1.5ZM6 13h4v.5a1.5 1.5 0 0 1-1.5 1.5h-1A1.5 1.5 0 0 1 6 13.5V13Z"/></svg>
+    <span class="fw-semibold">{{heading}}</span>
+    <span class="small text-muted ms-1">Products usually needed together with {{#if showTriggers}}yours{{else}}this one{{/if}}</span>
+  </div>
+  <ul class="list-group list-group-flush">
+    {{#each reminders}}
+    <li class="list-group-item">
+      <div class="small">
+        <span class="fw-semibold">{{reason}}</span>
+        {{#if ../showTriggers}}<span class="text-muted">(because of {{triggers.[0]}}{{#if triggers.[1]}} and more{{/if}})</span>{{/if}}
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-2">
+        {{#each suggestions}}
+        <a href="/items/{{item_id}}" class="reminder-product text-decoration-none text-reset small" title="{{item_name}}">
+          <div class="fw-medium text-truncate">{{item_name}}</div>
+          <div class="text-muted">from {{money from_price}} / {{unit}} &middot; {{plural offer_count "offer" "offers"}}</div>
+        </a>
+        {{/each}}
+      </div>
+    </li>
+    {{/each}}
+  </ul>
+  <div class="card-footer reminder-footer small text-muted">Reminder rules made for the demo; the full version suggests them with AI.</div>
+</div>
+{{/if}}
