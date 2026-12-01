@@ -4,6 +4,7 @@ const express = require('express');
 const db = require('../db');
 const { requireLogin } = require('../middleware/auth');
 const { adminCounts } = require('../middleware/admin');
+const { loadSummary } = require('../lib/commission');
 
 const router = express.Router();
 const NOTIFICATIONS_SHOWN = 5; // latest notifications on the dashboard
@@ -120,6 +121,7 @@ async function sellerData(user) {
 // ---------- Admin: what is waiting, and the size of the marketplace ----------
 async function adminData() {
   const counts = await adminCounts();
+  const fees = await loadSummary(db);
   const [[market]] = await db.execute(
     `SELECT (SELECT COUNT(*) FROM Listings) AS listings,
             (SELECT COUNT(*) FROM Suppliers WHERE verification_status = 'Rejected') AS rejected,
@@ -134,10 +136,15 @@ async function adminData() {
         note: 'added by sellers', link: '/admin/products' },
       { label: 'Listings', value: Number(market.listings), unit: 'offers',
         note: `${market.sellers} sellers, ${market.contractors} contractors`, link: '/admin/listings' },
+      { label: 'Commission earned', text: moneyText(fees.earned),
+        note: `+ ${moneyText(fees.expected)} still to come`,
+        link: '/admin/orders' },
     ],
+    tileCol: 'col-md-6 col-xl-3', // four tiles in one row
     quickLinks: [
       { label: 'Review suppliers', href: '/admin/suppliers?filter=waiting', primary: true },
       { label: 'New products', href: '/admin/products' },
+      { label: 'Orders & commission', href: '/admin/orders' },
       { label: 'Manage categories', href: '/categories/manage' },
     ],
   };
