@@ -5,6 +5,10 @@
   Logged in as {{user.username}}
 </p>
 
+{{#if welcome}}
+<div class="alert alert-success autohide" role="status">Your account is ready. Welcome to Project Flow!</div>
+{{/if}}
+
 {{#if isRejected}}
 <div class="alert alert-secondary" role="status">
   <strong>Your account was rejected by the Admin.</strong> Your products are hidden from buyers. See My Products for the reason.
@@ -47,6 +51,7 @@
           <dt class="col-4 text-muted fw-normal">Company</dt><dd class="col-8">{{user.company_name}}</dd>
           <dt class="col-4 text-muted fw-normal">Username</dt><dd class="col-8 text-break">{{user.username}}</dd>
           <dt class="col-4 text-muted fw-normal">Account type</dt><dd class="col-8">{{user.account_type}}</dd>
+          {{#if role}}<dt class="col-4 text-muted fw-normal">Role</dt><dd class="col-8">{{role}}</dd>{{/if}}
           <dt class="col-4 text-muted fw-normal">Email</dt><dd class="col-8 text-break">{{user.email}}</dd>
           <dt class="col-4 text-muted fw-normal">Phone</dt><dd class="col-8">{{#if user.phone}}{{user.phone}}{{else}}-{{/if}}</dd>
           <dt class="col-4 text-muted fw-normal">Address</dt><dd class="col-8 mb-0">{{#if user.address}}{{user.address}}{{else}}-{{/if}}</dd>

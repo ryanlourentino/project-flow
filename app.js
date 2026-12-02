@@ -61,6 +61,7 @@ app.use((req, res, next) => {
 // Routers: one file per feature in routes/. Register new ones here.
 app.use('/', require('./routes/home'));                 // / (public homepage)
 app.use('/', require('./routes/auth'));                 // /login, /logout
+app.use('/register', require('./routes/register'));   // sign up (public)
 app.use('/dashboard', require('./routes/dashboard'));
 app.use('/categories/manage', loadAdminCounts); // before the categories router, which answers the request
 app.use('/categories', requireLogin, require('./routes/categories'));

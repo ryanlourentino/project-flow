@@ -60,6 +60,16 @@ async function loadUser(req, res, next) {
   }
 }
 
+// Logs a user in: the signed cookie that remembers them (used by the login and by sign up).
+function startSession(res, userId) {
+  res.cookie(SESSION_COOKIE, String(userId), {
+    signed: true,      // signed with COOKIE_SECRET so it can't be forged
+    httpOnly: true,    // JavaScript in the page can't read it
+    sameSite: 'lax',
+    maxAge: 2 * 60 * 60 * 1000, // 2 hours
+  });
+}
+
 // Guard: must be logged in.
 function requireLogin(req, res, next) {
   if (!req.user) return redirect(req, res, '/login');
@@ -79,4 +89,4 @@ function requireRole(...roles) {
   };
 }
 
-module.exports = { SESSION_COOKIE, loadUser, requireLogin, requireRole };
+module.exports = { SESSION_COOKIE, loadUser, requireLogin, requireRole, startSession };

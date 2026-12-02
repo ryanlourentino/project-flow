@@ -1,0 +1,102 @@
+{{!-- Sign up (routes/register.js). The kind of company is chosen with big clickable boxes; the fields that
+      only one kind needs (a Contractor's role, a Supplier's ISO certificate) appear when that kind is chosen
+      (CSS :has(), no JavaScript). The username is checked while typing (HTMX). --}}
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-xl-7">
+    <div class="eyebrow">Join Project Flow</div>
+    <h1 class="mb-1">Sign up</h1>
+    <p class="text-muted">Already have an account? <a href="/login">Log in</a></p>
+
+    {{#if hasErrors}}<div class="alert alert-danger autohide-error" role="alert">Please check the fields marked in red.</div>{{/if}}
+
+    <form action="/register" method="POST" class="register-form" novalidate>
+      <fieldset class="mb-4">
+        <legend class="h5">What kind of company are you?</legend>
+        <div class="row g-2">
+          {{#each types}}
+          <div class="col-md-4">
+            {{!-- The whole box is the label, so clicking anywhere on it chooses this kind. --}}
+            <input type="radio" class="btn-check" name="account_type" id="type-{{key}}" value="{{key}}" {{#if checked}}checked{{/if}} required>
+            <label class="account-type-card card h-100" for="type-{{key}}">
+              <span class="card-body">
+                <span class="d-block fw-semibold mb-1">{{label}}</span>
+                <span class="d-block small text-muted">{{text}}</span>
+              </span>
+            </label>
+          </div>
+          {{/each}}
+        </div>
+        {{#if errors.account_type}}<div class="small text-danger mt-1">{{errors.account_type}}</div>{{/if}}
+      </fieldset>
+
+      <div class="card shadow-sm mb-3">
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label for="company_name" class="form-label">Company name</label>
+              <input type="text" class="form-control{{#if errors.company_name}} is-invalid{{/if}}" id="company_name" name="company_name"
+                     maxlength="255" value="{{values.company_name}}" required>
+              {{#if errors.company_name}}<div class="invalid-feedback">{{errors.company_name}}</div>{{/if}}
+            </div>
+            <div class="col-12 only-for only-Contractor">
+              <label for="role" class="form-label">Your role <span class="text-muted small">(optional)</span></label>
+              <select class="form-select" id="role" name="role">
+                <option value="">-</option>
+                {{#each roles}}<option {{#if selected}}selected{{/if}}>{{role}}</option>{{/each}}
+              </select>
+            </div>
+            <div class="col-12 only-for only-Supplier">
+              <label for="iso_certification" class="form-label">ISO certificate number <span class="text-muted small">(optional)</span></label>
+              <input type="text" class="form-control" id="iso_certification" name="iso_certification" maxlength="100"
+                     value="{{values.iso_certification}}" placeholder="e.g. ISO 9001:2015 - TW-12345">
+              <div class="form-text">The Admin checks it before your products get the Verified badge.</div>
+            </div>
+            <div class="col-md-6">
+              <label for="email" class="form-label">Email</label>
+              <input type="email" class="form-control{{#if errors.email}} is-invalid{{/if}}" id="email" name="email"
+                     maxlength="255" value="{{values.email}}" required>
+              {{#if errors.email}}<div class="invalid-feedback">{{errors.email}}</div>{{/if}}
+            </div>
+            <div class="col-md-6">
+              <label for="phone" class="form-label">Phone <span class="text-muted small">(optional)</span></label>
+              <input type="tel" class="form-control" id="phone" name="phone" maxlength="30" value="{{values.phone}}">
+            </div>
+            <div class="col-12">
+              <label for="address" class="form-label">Address <span class="text-muted small">(optional)</span></label>
+              <input type="text" class="form-control" id="address" name="address" maxlength="255" value="{{values.address}}">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card shadow-sm mb-3">
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label for="username" class="form-label">Username</label>
+              <input type="text" class="form-control{{#if errors.username}} is-invalid{{/if}}" id="username" name="username"
+                     maxlength="50" value="{{values.username}}" autocomplete="username" required
+                     hx-get="/register/check-username" hx-trigger="input changed delay:400ms" hx-target="#username-check" hx-swap="outerHTML">
+              {{#if errors.username}}<div class="invalid-feedback">{{errors.username}}</div>{{/if}}
+              <div id="username-check" class="form-text">Lowercase letters, numbers and _ (you log in with it).</div>
+            </div>
+            <div class="col-md-6">
+              <label for="password" class="form-label">Password</label>
+              <input type="password" class="form-control{{#if errors.password}} is-invalid{{/if}}" id="password" name="password"
+                     minlength="8" autocomplete="new-password" required>
+              {{#if errors.password}}<div class="invalid-feedback">{{errors.password}}</div>{{else}}<div class="form-text">At least 8 characters.</div>{{/if}}
+            </div>
+            <div class="col-md-6">
+              <label for="password_confirm" class="form-label">Password again</label>
+              <input type="password" class="form-control{{#if errors.password_confirm}} is-invalid{{/if}}" id="password_confirm"
+                     name="password_confirm" autocomplete="new-password" required>
+              {{#if errors.password_confirm}}<div class="invalid-feedback">{{errors.password_confirm}}</div>{{/if}}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-dark btn-lg w-100">Create my account</button>
+    </form>
+  </div>
+</div>

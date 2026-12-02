@@ -46,6 +46,7 @@ Every page that changes data uses HTMX: the server sends back only the changed p
 | Feature | Who | Page | Create | Read | Update | Delete |
 |---|---|---|---|---|---|---|
 | Homepage | Visitors (not logged in) | `/` | - | What Project Flow is, live numbers (products on sale, offers, verified suppliers, rental partners), who it is for, how it works, what you can buy (categories), about, contact with map link. Logged-in users go to their dashboard | - | - |
+| Sign up | Visitors | `/register` | New account: choose Contractor (with a role: procurement / project manager / logistic / site engineer), Material supplier (optional ISO certificate number) or Equipment rental partner; company, email, phone, address, username (checked while typing), password. Logged in at once, with a welcome notification. A new Supplier waits for the Admin's review (Manage > Suppliers > Waiting for review) before getting the Verified badge | - | - | - |
 | Dashboard | Everyone | `/dashboard` | - | Account details, 4 clickable tiles per account type (Contractor: open orders with what to do - confirm received, rate - cart, active projects, total bought; Supplier / Rental partner: new orders to answer, rating, on sale, verification or new products; Admin: suppliers and products to review, listings, commission earned). A tile turns black-edged when something waits for the user. Latest 5 orders (whole row opens the order), earlier purchases from the source data (Contractor), notifications | Mark notifications as read | - |
 | Categories | Admin manages, everyone browses | `/categories`, `/categories/manage` | Add category | Cards with search, products per category | Rename, description | Only when the category has no products |
 | Listings (My Products) | Supplier, Rental | `/listings` | Pick category and product (or add a new product, marked "New" until the Admin reviews it), set price, stock, minimum order, lead time | Own listings with search and pages | Price, stock, terms, description | With confirm |
@@ -64,7 +65,7 @@ Every change is checked on the server: required fields, number ranges, and that 
 
 ## Demo accounts
 
-Every company in the ETL data has an account. Passwords are placeholders for testing only:
+You can also create your own account at `/register` (Sign up). Every company in the ETL data has an account. Passwords are placeholders for testing only:
 the ETL sets each password to `changeme-<company id>`, stored as a SHA-256 hash.
 
 | Account type | What it can do | Username | Password |
