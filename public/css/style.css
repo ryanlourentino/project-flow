@@ -211,3 +211,15 @@ section[id] { scroll-margin-top: 5rem; }
 /* The homepage is for reading, not typing: an arrow cursor over text, the hand only on links and buttons. */
 .home-page, .home-page * { cursor: default; }
 .home-page a, .home-page a *, .home-page button { cursor: pointer; }   /* menu links to #how etc. don't hide the title under the sticky menu */
+
+/* ---------- Sign up (views/register.hbs) ---------- */
+/* The kind of company: big boxes (labels of hidden radio buttons); the chosen one turns black. */
+.account-type-card { cursor: pointer; border-color: var(--pf-gray-200); transition: border-color 0.15s, transform 0.15s; }
+.account-type-card:hover { border-color: var(--pf-black); transform: translateY(-2px); }
+.btn-check:checked + .account-type-card { background-color: var(--pf-black); border-color: var(--pf-black); color: #ffffff; }
+.btn-check:checked + .account-type-card .text-muted { color: #cfcfcf !important; }
+.btn-check:focus-visible + .account-type-card { outline: 2px solid var(--pf-black); outline-offset: 2px; }
+/* Fields for one kind only: hidden until that kind is chosen. */
+.register-form .only-for { display: none; }
+.register-form:has(#type-Contractor:checked) .only-Contractor,
+.register-form:has(#type-Supplier:checked) .only-Supplier { display: block; }

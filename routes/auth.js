@@ -2,7 +2,7 @@
 const crypto = require('crypto');
 const express = require('express');
 const db = require('../db');
-const { SESSION_COOKIE } = require('../middleware/auth');
+const { SESSION_COOKIE, startSession } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -28,12 +28,7 @@ router.post('/login', async (req, res, next) => {
       return res.status(401).render('login', { title: 'Log in', error: 'Wrong username or password.', username });
     }
 
-    res.cookie(SESSION_COOKIE, String(rows[0].user_id), {
-      signed: true,      // sign it with COOKIE_SECRET so it can't be forged
-      httpOnly: true,    // JavaScript in the page can't read it
-      sameSite: 'lax',
-      maxAge: 2 * 60 * 60 * 1000, // 2 hours
-    });
+    startSession(res, rows[0].user_id);
     res.redirect('/dashboard');
   } catch (err) {
     next(err);
