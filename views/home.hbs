@@ -1,5 +1,7 @@
 {{!-- Public homepage (routes/home.js). Sections: hero, live numbers, who it is for, how it works,
-      what you can buy, about, contact. The menu links jump to the sections (#how, #about, #contact). --}}
+      what you can buy, about, contact. The menu links jump to the sections (#how, #about, #contact).
+      .home-page: plain arrow cursor over the text (no typing cursor), a hand only on links and buttons. --}}
+<div class="home-page">
 
 <section class="home-hero mb-4">
   <div class="row align-items-center g-4">
@@ -135,7 +137,10 @@
         <h2 class="h3 mb-3">Talk to us</h2>
         <dl class="small mb-0">
           <dt class="fw-normal text-muted">Email</dt>
-          <dd><a href="mailto:hello@projectflow.com">hello@projectflow.com</a></dd>
+          {{!-- Opens a new email in Gmail (works in any browser); the second link opens the computer's mail app. --}}
+          <dd><a href="https://mail.google.com/mail/?view=cm&fs=1&to=hello@projectflow.com&su=Project%20Flow"
+                 target="_blank" rel="noopener">hello@projectflow.com</a>
+            <div><a href="mailto:hello@projectflow.com?subject=Project%20Flow" class="text-muted">or use your mail app</a></div></dd>
           <dt class="fw-normal text-muted">Address</dt>
           <dd>NTUST, No. 43, Sec. 4, Keelung Rd., Da'an Dist., Taipei 106, Taiwan
             <div><a href="https://www.google.com/maps/search/?api=1&query=National+Taiwan+University+of+Science+and+Technology"
@@ -146,4 +151,5 @@
       </div>
     </div>
   </section>
+</div>
 </div>
