@@ -42,3 +42,47 @@ document.addEventListener('change', (event) => {
   end.min = start.value;                                 // the date picker greys out earlier days
   if (!end.value || end.value < start.value) end.value = start.value;
 }, true);
+
+// 4. "Stock & prices" table: rows whose price or stock was changed get marked and counted (the Save button
+//    switches on), and the search box hides the rows that don't match. Works on the typed values only;
+//    the server checks and saves them (routes/stock.js).
+(function () {
+  function recount(form) {
+    let changed = 0;
+    form.querySelectorAll('tbody tr').forEach((row) => {
+      const inputs = row.querySelectorAll('input[data-original]');
+      const isChanged = Array.from(inputs).some((input) => Number(input.value) !== Number(input.dataset.original) || input.value.trim() === '');
+      row.classList.toggle('row-changed', isChanged);
+      if (isChanged) changed += 1;
+    });
+    const label = form.querySelector('[data-stock-count]');
+    const save = form.querySelector('[data-stock-save]');
+    if (label) label.textContent = changed === 0 ? 'No changes yet' : `${changed} ${changed === 1 ? 'change' : 'changes'} not saved yet`;
+    if (save) save.disabled = changed === 0 || save.getAttribute('aria-disabled') === 'true';
+  }
+
+  function filterRows(form, text) {
+    const wanted = text.trim().toLowerCase();
+    let shown = 0;
+    form.querySelectorAll('tbody tr').forEach((row) => {
+      const match = wanted === '' || row.textContent.toLowerCase().includes(wanted);
+      row.hidden = !match;
+      if (match) shown += 1;
+    });
+    const none = form.querySelector('[data-stock-nomatch]');
+    if (none) none.hidden = shown !== 0;
+  }
+
+  document.addEventListener('input', (event) => {
+    const form = event.target.closest && event.target.closest('[data-stock-table]');
+    if (!form) return;
+    if (event.target.id === 'stock-filter') filterRows(form, event.target.value);
+    else recount(form);
+  });
+
+  // The page and every swapped-in copy (after Save, typed values that were refused stay marked as changed).
+  htmx.onLoad((root) => {
+    const forms = root.matches && root.matches('[data-stock-table]') ? [root] : Array.from(root.querySelectorAll('[data-stock-table]'));
+    forms.forEach(recount);
+  });
+})();

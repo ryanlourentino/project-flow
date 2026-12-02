@@ -15,6 +15,7 @@
       {{#if isSeller}}
       <li class="nav-item"><a class="nav-link{{#if nav.products}} active{{/if}}" href="/listings">My Products</a></li>
       <li class="nav-item"><a class="nav-link{{#if nav.sales}} active{{/if}}" href="/sales">Orders{{> sale-count}}</a></li>
+      <li class="nav-item"><a class="nav-link{{#if nav.stock}} active{{/if}}" href="/stock">Stock</a></li>
       {{/if}}
       {{#if isBuyer}}
       <li class="nav-item"><a class="nav-link{{#if nav.projects}} active{{/if}}" href="/projects">Projects</a></li>

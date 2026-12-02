@@ -1,0 +1,26 @@
+{{!-- The key part of the Stock API page; HTMX swaps it when a key is created or revoked. --}}
+<div id="key-box" class="card shadow-sm mb-4">
+  <div class="card-body">
+    <h2 class="h5">Your key</h2>
+    {{#if message}}<div class="alert alert-success autohide" role="alert">{{message}}</div>{{/if}}
+    {{#if newKey}}
+    <div class="alert alert-warning" role="alert">
+      <div class="fw-semibold mb-1">Copy your key now. It is shown only once.</div>
+      <input type="text" readonly class="form-control font-monospace" value="{{newKey}}" aria-label="Your new key"
+             onclick="this.select()">
+      <div class="small mt-1">If you lose it, create a new key (the old one stops working).</div>
+    </div>
+    {{/if}}
+    {{#if key}}
+    <p class="mb-2">Key <code>{{key.key_prefix}}&hellip;</code> &middot; created {{date key.created_at}} &middot;
+      {{#if key.last_used_at}}last used {{date key.last_used_at}}{{else}}not used yet{{/if}}</p>
+    <button type="button" class="btn btn-outline-dark btn-sm" hx-post="/api-access" hx-target="#key-box" hx-swap="outerHTML"
+            hx-confirm="Create a new key? The old key stops working at once.">Create a new key</button>
+    <button type="button" class="btn btn-outline-danger btn-sm" hx-delete="/api-access" hx-target="#key-box" hx-swap="outerHTML"
+            hx-confirm="Revoke the key? Your system can no longer change stock.">Revoke</button>
+    {{else}}
+    <p class="text-muted">You have no key yet.</p>
+    <button type="button" class="btn btn-primary" hx-post="/api-access" hx-target="#key-box" hx-swap="outerHTML">Create my key</button>
+    {{/if}}
+  </div>
+</div>

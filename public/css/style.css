@@ -223,3 +223,7 @@ section[id] { scroll-margin-top: 5rem; }
 .register-form .only-for { display: none; }
 .register-form:has(#type-Contractor:checked) .only-Contractor,
 .register-form:has(#type-Supplier:checked) .only-Supplier { display: block; }
+
+/* Stock & prices: a row with unsaved changes */
+.stock-table tr.row-changed > td { background: #eef4ff; }
+.stock-table tr.row-changed input { border-color: #0d6efd; font-weight: 600; }
