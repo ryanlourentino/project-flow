@@ -7,6 +7,7 @@ const {
   checkPeriod, savedLine, attachExtensions, extensionCents, CONTACT_SHARED, RENTAL_DAYS_MAX, dayNumber, dayText, isoDay,
 } = require('../lib/orders');
 const { notify } = require('../lib/notify');
+const { checkRental } = require('../lib/availability');
 const { remindersFor } = require('../lib/reminders');
 
 const router = express.Router();
@@ -145,8 +146,11 @@ router.post('/', safe(async (req, res) => {
           [orderId, line.item_id, line.listing_id, line.quantity, line.price,
             line.period ? line.period.startText : null, line.period ? line.period.endText : null]
         );
-        // Reserve the stock now; it goes back if the seller declines the line or the order is cancelled.
-        await conn.execute('UPDATE Listings SET stock = stock - ? WHERE listing_id = ?', [line.quantity, line.listing_id]);
+        // Materials: reserve the stock now; it goes back if the seller declines the line or the order is cancelled.
+        // Rentals keep their stock (the fleet): the booked days block the machines instead (lib/availability.js).
+        if (!Number(line.is_rentable)) {
+          await conn.execute('UPDATE Listings SET stock = stock - ? WHERE listing_id = ?', [line.quantity, line.listing_id]);
+        }
       }
       await notify(conn, group.seller_id,
         `New order #${orderId} from ${req.user.company_name}: ${group.items.length} ${group.items.length === 1 ? 'product' : 'products'}, `
@@ -295,7 +299,9 @@ router.post('/:id(\\d+)/cancel', safe(async (req, res) => {
       await conn.rollback();
       return renderOrder(req, res, orderId, { error: 'Only an order the seller has not answered yet can be cancelled.' });
     }
-    const [lines] = await conn.execute('SELECT listing_id, quantity FROM OrderItems WHERE order_id = ?', [orderId]);
+    const [lines] = await conn.execute(
+      `SELECT oi.listing_id, oi.quantity FROM OrderItems oi JOIN Items i ON i.item_id = oi.item_id
+        WHERE oi.order_id = ? AND NOT i.is_rentable`, [orderId]); // rentals never took stock: their days are free again
     for (const line of lines) {
       if (line.listing_id) await conn.execute('UPDATE Listings SET stock = stock + ? WHERE listing_id = ?', [line.quantity, line.listing_id]);
     }
@@ -383,6 +389,12 @@ router.post('/:id(\\d+)/extend/:itemId(\\d+)', safe(async (req, res) => {
   }
   if (newEnd - start + 1 > RENTAL_DAYS_MAX) {
     return renderOrder(req, res, orderId, { error: `A rental can last at most ${RENTAL_DAYS_MAX} days.`, extendItem: itemId });
+  }
+  // Double-booking check for the extra days only (another contractor may have booked the machine after us).
+  const [[listing]] = await db.execute('SELECT listing_id, stock FROM Listings WHERE listing_id = ?', [line.listing_id]);
+  if (listing) {
+    const free = await checkRental(db, listing, line.quantity, oldEnd + 1, newEnd);
+    if (!free.fits) return renderOrder(req, res, orderId, { error: `Not possible: ${free.text}`, extendItem: itemId });
   }
   const extraCents = extensionCents(line, oldEnd, newEnd);
   await db.execute(

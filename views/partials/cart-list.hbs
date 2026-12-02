@@ -28,7 +28,7 @@
                 <td class="ps-3">
                   <a href="/items/{{item_id}}" class="fw-medium">{{item_name}}</a>
                   {{#if isRental}}<span class="badge rounded-pill badge-rental fw-normal">Rental</span>{{/if}}
-                  <div class="small text-muted">Min. order {{min_order}} &middot; {{stock}} {{#if isRental}}available{{else}}in stock{{/if}}</div>
+                  <div class="small text-muted">Min. order {{min_order}} &middot; {{#if isRental}}fleet of {{stock}}{{else}}{{stock}} in stock{{/if}}</div>
                   {{#if isRental}}
                   {{!-- The rental period: a change saves the dates (the row's inputs are sent together). --}}
                   <div class="d-flex flex-wrap align-items-center gap-1 mt-1 small">

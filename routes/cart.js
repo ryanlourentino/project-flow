@@ -4,6 +4,7 @@ const express = require('express');
 const db = require('../db');
 const { countCart, loadCartRows, groupCart } = require('../lib/cart');
 const { checkPeriod } = require('../lib/orders');
+const { checkRental } = require('../lib/availability');
 const { remindersFor } = require('../lib/reminders');
 
 const router = express.Router();
@@ -79,7 +80,8 @@ router.post('/', safe(async (req, res) => {
   const total = (offer.in_cart || 0) + quantity; // what the cart will hold after adding
   if (total < offer.min_order) return reply({ error: `Minimum order is ${offer.min_order}.` });
   if (total > offer.stock) {
-    const what = Number(offer.is_rentable) ? `${offer.stock === 1 ? 'machine' : 'machines'} available` : 'in stock';
+    // A rental listing's stock is the whole fleet; the days decide how many are free (checked below).
+    const what = Number(offer.is_rentable) ? `${offer.stock === 1 ? 'machine' : 'machines'} in the fleet` : 'in stock';
     return reply({ error: `Only ${offer.stock} ${what}${offer.in_cart ? ` (${offer.in_cart} already in your cart)` : ''}.` });
   }
 
@@ -89,6 +91,9 @@ router.post('/', safe(async (req, res) => {
   if (Number(offer.is_rentable)) {
     const check = checkPeriod(req.body.rent_start, req.body.rent_end, offer.lead_days);
     if (check.error) return reply({ error: check.error });
+    // Double-booking check: enough machines must be free on every day of the period.
+    const free = await checkRental(db, offer, total, check.start, check.end);
+    if (!free.fits) return reply({ error: free.text });
     period = { startText: req.body.rent_start, endText: req.body.rent_end, days: check.days };
   }
 
@@ -109,7 +114,7 @@ router.post('/', safe(async (req, res) => {
 // The row's inputs are sent together (hx-include="closest tr").
 router.put('/:id(\\d+)', safe(async (req, res) => {
   const [found] = await db.execute(
-    `SELECT ci.cart_item_id, i.item_name, i.is_rentable, l.stock, l.min_order, l.lead_days
+    `SELECT ci.cart_item_id, l.listing_id, i.item_name, i.is_rentable, l.stock, l.min_order, l.lead_days
        FROM CartItems ci
        JOIN Listings l ON l.listing_id = ci.listing_id
        JOIN Items i    ON i.item_id = l.item_id
@@ -127,6 +132,8 @@ router.put('/:id(\\d+)', safe(async (req, res) => {
   if (Number(line.is_rentable)) {
     const check = checkPeriod(req.body.rent_start, req.body.rent_end, line.lead_days);
     if (check.error) return renderCart(req, res, { error: `"${line.item_name}": ${check.error}` });
+    const free = await checkRental(db, line, quantity, check.start, check.end);
+    if (!free.fits) return renderCart(req, res, { error: `"${line.item_name}": ${free.text}` });
     await db.execute(
       'UPDATE CartItems SET quantity = ?, rent_start = ?, rent_end = ? WHERE cart_item_id = ? AND buyer_id = ?',
       [quantity, req.body.rent_start, req.body.rent_end, line.cart_item_id, req.user.user_id]
