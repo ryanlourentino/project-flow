@@ -1,4 +1,4 @@
-// Login and logout.
+// Login and logout. (The homepage "/" is routes/home.js.)
 const crypto = require('crypto');
 const express = require('express');
 const db = require('../db');
@@ -8,10 +8,6 @@ const router = express.Router();
 
 // The ETL stored passwords with SHA2(..., 256), so we hash the typed password the same way.
 const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
-
-router.get('/', (req, res) => {
-  res.redirect(req.user ? '/dashboard' : '/login');
-});
 
 router.get('/login', (req, res) => {
   if (req.user) return res.redirect('/dashboard');

@@ -1,0 +1,149 @@
+{{!-- Public homepage (routes/home.js). Sections: hero, live numbers, who it is for, how it works,
+      what you can buy, about, contact. The menu links jump to the sections (#how, #about, #contact). --}}
+
+<section class="home-hero mb-4">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-7">
+      <div class="eyebrow home-eyebrow mb-2">Construction procurement</div>
+      <h1 class="home-title mb-3">Every site supplied on time.</h1>
+      <p class="home-lead mb-4">
+        Project Flow is one marketplace for construction materials and equipment rentals.
+        Compare verified suppliers, order for your projects, follow every delivery and keep the receipts in one place.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="/login" class="btn btn-light btn-lg">Log in</a>
+        <a href="#how" class="btn btn-outline-light btn-lg">How it works</a>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      {{!-- Live numbers from the database. --}}
+      <div class="row g-2">
+        <div class="col-6"><div class="home-number"><div class="stat-value">{{market.products}}</div>products on sale</div></div>
+        <div class="col-6"><div class="home-number"><div class="stat-value">{{market.offers}}</div>offers to compare</div></div>
+        <div class="col-6"><div class="home-number"><div class="stat-value">{{market.verified}}</div>verified suppliers</div></div>
+        <div class="col-6"><div class="home-number"><div class="stat-value">{{market.rentalPartners}}</div>rental partners</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{{!-- Who it is for (the proposal's value proposition). --}}
+<section id="for" class="mb-5">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="card h-100 home-card">
+        <div class="card-body">
+          <div class="eyebrow mb-1">For</div>
+          <h2 class="h3">Contractors</h2>
+          <ul class="small mb-0 ps-3">
+            <li>Compare every seller's price and stock on one page, cheapest first</li>
+            <li>Order for a project; rentals with start and end dates</li>
+            <li>Reminders for the small parts you forget (rebar &rarr; tie wire)</li>
+            <li>Keep delivery receipts and bills with the project</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100 home-card">
+        <div class="card-body">
+          <div class="eyebrow mb-1">For</div>
+          <h2 class="h3">Material suppliers</h2>
+          <ul class="small mb-0 ps-3">
+            <li>Reach contractors who are ready to buy</li>
+            <li>Set your own prices, stock, minimum order and lead time</li>
+            <li>Answer orders product by product, plan the delivery</li>
+            <li>A Verified badge and good ratings bring more orders</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100 home-card">
+        <div class="card-body">
+          <div class="eyebrow mb-1">For</div>
+          <h2 class="h3">Equipment rental partners</h2>
+          <ul class="small mb-0 ps-3">
+            <li>List machines and site equipment by the day, hour or trip</li>
+            <li>Get suggested to contractors when they buy related materials</li>
+            <li>Follow rentals on site, accept extensions, mark them returned</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{{!-- How an order goes. --}}
+<section id="how" class="mb-5">
+  <div class="eyebrow">How it works</div>
+  <h2 class="mb-3">From comparing to rating</h2>
+  <div class="row g-3">
+    <div class="col-sm-6 col-lg-3">
+      <div class="home-step"><span class="home-step-number">1</span>
+        <h3 class="h4 mb-1">Compare</h3>
+        <p class="small text-muted mb-0">Every offer for a product side by side: price, stock, lead time, Verified badge and rating.</p></div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="home-step"><span class="home-step-number">2</span>
+        <h3 class="h4 mb-1">Order</h3>
+        <p class="small text-muted mb-0">The cart becomes one order per seller, for one of your projects.</p></div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="home-step"><span class="home-step-number">3</span>
+        <h3 class="h4 mb-1">Track</h3>
+        <p class="small text-muted mb-0">The seller accepts and plans the delivery; you see it dispatched and confirm when it arrives.</p></div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="home-step"><span class="home-step-number">4</span>
+        <h3 class="h4 mb-1">Rate</h3>
+        <p class="small text-muted mb-0">Rate the seller after delivery, so reliable suppliers rise to the top.</p></div>
+    </div>
+  </div>
+</section>
+
+{{!-- What is on sale right now (live). --}}
+<section class="mb-5">
+  <div class="eyebrow">What you can buy</div>
+  <h2 class="mb-3">{{market.products}} products from {{market.sellers}} sellers</h2>
+  <div class="d-flex flex-wrap gap-2">
+    {{#each market.categories}}
+    <span class="badge rounded-pill text-bg-light border fw-normal fs-6">{{category_name}} <span class="text-muted">&middot; {{products}}</span></span>
+    {{/each}}
+  </div>
+</section>
+
+<div class="row g-4">
+  <section id="about" class="col-lg-7">
+    <div class="eyebrow">About</div>
+    <h2 class="mb-3">Why Project Flow</h2>
+    <p>
+      Late or wrong materials stop a construction site: workers wait, schedules slip and costs grow.
+      Project Flow connects contractors, material suppliers and equipment rental partners in one place,
+      so the right materials arrive on time from suppliers you can trust.
+    </p>
+    <p class="small text-muted mb-0">
+      Term project for Software Engineering in Construction Management (Prof Hsieh Yo-Ming),
+      National Taiwan University of Science and Technology. Made by Ryan Lourentino A. (M11505803)
+      and 羅奕展 (M11505505).
+    </p>
+  </section>
+  <section id="contact" class="col-lg-5">
+    <div class="card home-card">
+      <div class="card-body">
+        <div class="eyebrow">Contact</div>
+        <h2 class="h3 mb-3">Talk to us</h2>
+        <dl class="small mb-0">
+          <dt class="fw-normal text-muted">Email</dt>
+          <dd><a href="mailto:hello@projectflow.com">hello@projectflow.com</a></dd>
+          <dt class="fw-normal text-muted">Address</dt>
+          <dd>NTUST, No. 43, Sec. 4, Keelung Rd., Da'an Dist., Taipei 106, Taiwan
+            <div><a href="https://www.google.com/maps/search/?api=1&query=National+Taiwan+University+of+Science+and+Technology"
+                    target="_blank" rel="noopener">Map and directions &rarr;</a></div></dd>
+          <dt class="fw-normal text-muted">Already a member?</dt>
+          <dd class="mb-0"><a href="/login">Log in to your account &rarr;</a></dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+</div>
