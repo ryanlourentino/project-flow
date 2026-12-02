@@ -2,10 +2,10 @@
 // app.js only lets Suppliers and Rentals in, so req.user is always a seller here.
 const express = require('express');
 const db = require('../db');
+const { cleanPrice, cleanWhole, STOCK_MAX } = require('../lib/listing-rules'); // shared with the stock API
 const { pageNumber, buildPager } = require('../lib/pager');
 
 const router = express.Router();
-const STOCK_MAX = 1000000; // largest stock or minimum order
 const LEAD_MAX = 365;      // longest lead time in days
 const DESC_MAX = 500;      // Listings.description is VARCHAR(500)
 const PAGE_SIZE = 10;      // listings per page
@@ -194,24 +194,6 @@ function cleanNewProduct(body) {
   if (!unit) return { error: 'Please type the unit of the new product (e.g. Bag, kg, Hour).' };
   if (unit.length > UNIT_MAX) return { error: `Unit must be at most ${UNIT_MAX} characters.` };
   return { product: { name, unit } };
-}
-
-// Price: up to 10 digits before the point and 2 after (DECIMAL(12,2)), more than 0.
-function cleanPrice(raw) {
-  const text = String(raw ?? '').trim();
-  if (!/^\d{1,10}(\.\d{1,2})?$/.test(text) || Number(text) <= 0) {
-    return { error: 'Price must be more than 0, with at most 2 decimals (e.g. 120 or 99.50).' };
-  }
-  return { price: text };
-}
-
-// Stock, minimum order and lead time: a whole number between min and max.
-function cleanWhole(raw, label, min, max) {
-  const text = String(raw ?? '').trim();
-  if (!/^\d+$/.test(text) || Number(text) < min || Number(text) > max) {
-    return { error: `${label} must be a whole number from ${min} to ${max}.` };
-  }
-  return { value: Number(text) };
 }
 
 // Description: optional; an empty box is saved as NULL.
