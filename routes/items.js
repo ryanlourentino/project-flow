@@ -3,7 +3,8 @@
 const express = require('express');
 const db = require('../db');
 const { locationOf, isVerified } = require('../lib/sellers');
-const { dayText, today } = require('../lib/orders');
+const { dayText, today, checkPeriod } = require('../lib/orders');
+const { loadBookings, bookingList, checkRental } = require('../lib/availability');
 const { remindersFor } = require('../lib/reminders');
 
 const router = express.Router();
@@ -16,6 +17,33 @@ function compareWithAverage(price, average) {
   if (percent === 0) return { text: 'same as avg.', below: false };
   return { text: `${Math.abs(percent)}% ${percent < 0 ? 'below' : 'above'} avg.`, below: percent < 0 };
 }
+
+// Live check on the item page while the Contractor picks dates and a number of machines (HTMX, nothing is saved).
+router.get('/availability', async (req, res, next) => {
+  try {
+    const answer = (kind, text) => res.render('partials/availability-check', { layout: false, [kind]: true, text });
+    const [found] = await db.execute(
+      `SELECT l.listing_id, l.stock, l.lead_days
+         FROM MarketListings l JOIN Items i ON i.item_id = l.item_id
+        WHERE l.listing_id = ? AND i.is_rentable`,
+      [Number(req.query.listing_id)]
+    );
+    if (found.length === 0) return answer('bad', 'This offer no longer exists.');
+    const listing = found[0];
+    const quantity = Number(req.query.quantity);
+    const check = checkPeriod(req.query.rent_start, req.query.rent_end, listing.lead_days);
+    if (check.error) return answer('bad', check.error);
+    if (!Number.isInteger(quantity) || quantity < 1) return answer('bad', 'Enter how many machines you need.');
+    if (quantity > listing.stock) return answer('bad', `The fleet has only ${listing.stock} ${listing.stock === 1 ? 'machine' : 'machines'}.`);
+    const result = await checkRental(db, listing, quantity, check.start, check.end);
+    if (result.fits) {
+      return answer('ok', `${result.free} of ${listing.stock} ${listing.stock === 1 ? 'machine is' : 'machines are'} free on all ${check.days} ${check.days === 1 ? 'day' : 'days'}.`);
+    }
+    answer('bad', result.text);
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.get('/:id(\\d+)', async (req, res, next) => {
   try {
@@ -51,6 +79,12 @@ router.get('/:id(\\d+)', async (req, res, next) => {
     const verifiedOnly = req.query.verified === '1' && !item.is_rentable;
     const shown = verifiedOnly ? rows.filter(isVerified) : rows;
 
+    // Rentals: the days each fleet is already booked (shown under "Details").
+    const bookedBy = {};
+    if (item.is_rentable) {
+      for (const o of shown) bookedBy[o.listing_id] = bookingList(await loadBookings(db, o.listing_id));
+    }
+
     const offers = shown.map((o, index) => {
       const comparison = compareWithAverage(o.price, item.avg_price);
       return {
@@ -61,6 +95,7 @@ router.get('/:id(\\d+)', async (req, res, next) => {
         isBelowAvg: comparison.below,
         isVerified: isVerified(o),
         location: locationOf(o.address),
+        booked: bookedBy[o.listing_id] || [],
         earliestStart: dayText(today() + Number(o.lead_days)), // rentals: the first day the machine can come
       };
     });
