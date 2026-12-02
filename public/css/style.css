@@ -207,4 +207,7 @@ html { scrollbar-gutter: stable; }
 .home-card { border-color: var(--pf-gray-200); }
 .home-step { border-top: 3px solid var(--pf-black); padding-top: 0.75rem; height: 100%; }
 .home-step-number { font-family: 'Bebas Neue', sans-serif; font-size: 2.2rem; line-height: 1; color: var(--pf-gray-500); }
-section[id] { scroll-margin-top: 5rem; }   /* menu links to #how etc. don't hide the title under the sticky menu */
+section[id] { scroll-margin-top: 5rem; }
+/* The homepage is for reading, not typing: an arrow cursor over text, the hand only on links and buttons. */
+.home-page, .home-page * { cursor: default; }
+.home-page a, .home-page a *, .home-page button { cursor: pointer; }   /* menu links to #how etc. don't hide the title under the sticky menu */
