@@ -1,0 +1,77 @@
+{{!-- The whole "Stock & prices" body; HTMX swaps it after Save or after loading a CSV. data-stock-table: public/js/app.js
+      marks the changed rows, counts them and filters the rows while typing in the search box. --}}
+<div id="stock-form">
+  {{#if error}}<div class="alert alert-danger" role="alert">{{error}}
+    {{#if problems.length}}<ul class="mb-0 mt-1 small">{{#each problems}}<li>{{this}}</li>{{/each}}{{#if moreProblems}}<li>... and {{moreProblems}} more.</li>{{/if}}</ul>{{/if}}
+  </div>{{/if}}
+  {{#if message}}<div class="alert alert-success" role="status">{{message}}</div>{{/if}}
+  {{#if rejected}}<div class="alert alert-warning" role="alert">{{rejectedMessage}}</div>{{/if}}
+
+  {{#if listingCount}}
+  <form hx-post="/stock" hx-target="#stock-form" hx-swap="outerHTML" data-stock-table>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <input type="search" id="stock-filter" class="form-control form-control-sm" style="max-width: 18rem"
+             placeholder="Search this table" aria-label="Search this table" autocomplete="off">
+      <span class="small text-muted" data-stock-count>No changes yet</span>
+      <div class="ms-auto d-flex gap-2">
+        <a href="/stock/export.csv" class="btn btn-sm btn-outline-dark">Download CSV</a>
+        <button type="submit" class="btn btn-sm btn-primary" data-stock-save disabled{{#if rejected}} aria-disabled="true"{{/if}}>Save changes</button>
+      </div>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0 stock-table">
+          <thead class="table-light">
+            <tr class="small text-uppercase text-nowrap">
+              <th class="ps-3">Item</th>
+              <th>Category</th>
+              <th class="text-end">{{#if isRental}}Rental price{{else}}Price{{/if}} ({{currency}})</th>
+              <th class="text-end pe-3">{{#if isRental}}Machines{{else}}Stock{{/if}}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{#each listings}}
+            <tr{{#if error}} class="table-danger"{{/if}}>
+              <td class="ps-3">
+                <span class="fw-medium">{{item_name}}</span> <span class="small text-muted">/ {{unit}}</span>
+                {{#if error}}<div class="small text-danger fw-semibold">{{error}}</div>{{/if}}
+              </td>
+              <td class="small text-muted">{{category_name}}</td>
+              <td class="text-end">
+                <input type="number" name="price_{{listing_id}}" value="{{shownPrice}}" data-original="{{price}}"
+                       min="0.01" step="0.01" required class="form-control form-control-sm text-end ms-auto" style="width: 8rem"
+                       aria-label="Price of {{item_name}}"{{#if @root.rejected}} readonly{{/if}}>
+              </td>
+              <td class="text-end pe-3">
+                <input type="number" name="stock_{{listing_id}}" value="{{shownStock}}" data-original="{{stock}}"
+                       min="0" max="{{@root.stockMax}}" step="1" required class="form-control form-control-sm text-end ms-auto" style="width: 7rem"
+                       aria-label="{{#if @root.isRental}}Machines{{else}}Stock{{/if}} of {{item_name}}"{{#if @root.rejected}} readonly{{/if}}>
+              </td>
+            </tr>
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="small text-muted mt-2 mb-0" data-stock-nomatch hidden>No listing matches your search.</p>
+  </form>
+
+  <div class="card shadow-sm mt-4">
+    <div class="card-body">
+      <h2 class="h6">Edit in Excel</h2>
+      <p class="small text-muted mb-2">Download the CSV, change the <code>price</code> and <code>stock</code> columns in Excel
+        (keep <code>listing_id</code>), save it as CSV and load it here. An empty cell keeps the saved value.
+        If one line is wrong, nothing is saved.</p>
+      <form hx-post="/stock/import" hx-target="#stock-form" hx-swap="outerHTML" hx-encoding="multipart/form-data"
+            class="d-flex flex-wrap gap-2 align-items-center">
+        <input type="file" name="file" accept=".csv,text/csv" required class="form-control form-control-sm" style="max-width: 22rem"
+               aria-label="CSV file"{{#if rejected}} disabled{{/if}}>
+        <button type="submit" class="btn btn-sm btn-outline-dark"{{#if rejected}} disabled{{/if}}>Load CSV</button>
+      </form>
+    </div>
+  </div>
+  {{else}}
+  <p class="text-muted">You have no products yet. <a href="/listings">Add your first product</a> in My Products.</p>
+  {{/if}}
+</div>
