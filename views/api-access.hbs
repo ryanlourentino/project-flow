@@ -1,0 +1,33 @@
+<div class="eyebrow">Seller</div>
+<h1 class="mb-1">Stock API</h1>
+<p class="text-muted">Connect your own system (warehouse software, a spreadsheet script) so your {{#if isRental}}fleet size{{else}}stock{{/if}}
+  and prices in Project Flow stay up to date without typing them here. You have {{plural listingCount "listing" "listings"}}.</p>
+
+{{> api-key-box}}
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h2 class="h5">How to use it</h2>
+    <p>Every call sends your key in the <code>Authorization</code> header and works on <strong>your own listings only</strong>.
+      Answers are JSON. The price rules are the same as on My Products (more than 0, 2 decimals; {{#if isRental}}the stock is the number of machines you own{{else}}stock is a whole number from 0 to 1,000,000{{/if}}).</p>
+
+    <h3 class="h6 mt-3">1. Read your listings</h3>
+    <pre class="bg-light border rounded p-2 small"><code>curl {{baseUrl}}/listings \
+  -H "Authorization: Bearer YOUR_KEY"</code></pre>
+    <p class="small text-muted">Gives <code>listing_id</code>, <code>item_name</code>, <code>unit</code>, <code>price</code>, <code>stock</code>, <code>min_order</code> and <code>lead_days</code> for each listing. One listing: <code>GET /listings/{{exampleId}}</code>.</p>
+
+    <h3 class="h6 mt-3">2. Change one listing</h3>
+    <pre class="bg-light border rounded p-2 small"><code>curl -X PATCH {{baseUrl}}/listings/{{exampleId}} \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"stock": 120, "price": 18.50}'</code></pre>
+    <p class="small text-muted">Send <code>stock</code>, <code>price</code> or both.</p>
+
+    <h3 class="h6 mt-3">3. Change many listings at once</h3>
+    <pre class="bg-light border rounded p-2 small"><code>curl -X PATCH {{baseUrl}}/listings \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"updates": [{"listing_id": {{exampleId}}, "stock": 120}, {"listing_id": 7, "price": 9.90}]}'</code></pre>
+    <p class="small text-muted mb-0">Up to 200 listings. All or nothing: if one line is wrong, nothing is saved and the answer lists every wrong line.</p>
+  </div>
+</div>
