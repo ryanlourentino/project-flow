@@ -46,6 +46,7 @@ app.use((req, res, next) => {
     projects: req.path.startsWith('/projects'),
     orders: req.path.startsWith('/orders'),
     sales: req.path.startsWith('/sales'),
+    stock: req.path.startsWith('/stock') || req.path.startsWith('/api-access'),
   };
   // The tabs inside Manage (views/partials/admin-tabs.hbs).
   res.locals.adminTab = {
@@ -72,6 +73,9 @@ app.use('/cart', requireRole('Contractor'), require('./routes/cart'));
 app.use('/projects', requireRole('Contractor'), require('./routes/projects'));
 app.use('/orders', requireRole('Contractor'), require('./routes/orders'));
 app.use('/sales', requireRole('Supplier', 'Rental'), require('./routes/sales'));
+app.use('/stock', requireRole('Supplier', 'Rental'), require('./routes/stock')); // quick table to change stock and prices
+app.use('/api-access', requireRole('Supplier', 'Rental'), require('./routes/api-access')); // the seller's key page
+app.use('/api/v1', require('./routes/api'));          // the stock API itself (JSON, key instead of login)
 // Admin tools (the Manage tab). loadAdminCounts: the numbers on the tabs
 // (/categories/manage gets them in the line above the categories router).
 app.use('/admin', requireRole('Admin'), loadAdminCounts);
