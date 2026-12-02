@@ -47,8 +47,9 @@ async function latestOrders(who, id) {
 
 // ---------- Contractor: cart, projects and past purchases ----------
 async function contractorData(user) {
-  const [contractors] = await db.execute('SELECT contractor_id FROM Contractors WHERE user_id = ?', [user.user_id]);
+  const [contractors] = await db.execute('SELECT contractor_id, role FROM Contractors WHERE user_id = ?', [user.user_id]);
   const contractorId = contractors[0] ? contractors[0].contractor_id : 0;
+  const role = contractors[0] ? contractors[0].role : null; // e.g. "Site engineer" (chosen at sign up)
 
   const [cartRows] = await db.execute(
     `SELECT l.price, ci.quantity
@@ -123,6 +124,7 @@ async function contractorData(user) {
       { label: 'My projects', href: '/projects' },
     ],
     latest: await latestOrders('contractor', contractorId),
+    role,
     latestTitle: 'Your latest orders',
     latestParty: 'Seller',
     latestAll: '/orders',
@@ -256,6 +258,7 @@ router.get('/', requireLogin, async (req, res, next) => {
     else data = await sellerData(req.user); // Supplier or Rental
     res.render('dashboard', {
       title: 'Dashboard',
+      welcome: req.query.welcome === '1', // just signed up
       ...data,
       showNotifications: type !== 'Admin', // the Admin sends notifications, but gets none
       ...(await loadNotifications(req.user.user_id)),
