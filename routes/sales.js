@@ -7,6 +7,7 @@ const {
   savedLine, attachExtensions, STATUS_GROUPS, CONTACT_SHARED, dayNumber, dayText, isoDay, today,
 } = require('../lib/orders');
 const { notify } = require('../lib/notify');
+const { checkRental } = require('../lib/availability');
 
 const router = express.Router();
 const REASON_MAX = 255;
@@ -155,7 +156,7 @@ router.get('/:id(\\d+)', safe(async (req, res) => {
 }));
 
 // UPDATE: the seller's answer. Every line is accepted or declined (with a reason); one transaction:
-// line answers, stock back for declined lines, new total, order status, notification for the Contractor.
+// line answers, materials stock back for declined lines, new total, order status, notification for the Contractor.
 router.post('/:id(\\d+)/answer', safe(async (req, res) => {
   const orderId = Number(req.params.id);
   const typed = req.body;
@@ -231,7 +232,7 @@ router.post('/:id(\\d+)/answer', safe(async (req, res) => {
         'UPDATE OrderItems SET line_status = ?, decline_reason = ? WHERE order_id = ? AND item_id = ?',
         [a.accepted ? 'Accepted' : 'Declined', a.accepted ? null : a.reason, orderId, a.line.item_id]
       );
-      if (!a.accepted && a.line.listing_id) {
+      if (!a.accepted && a.line.listing_id && !a.line.isRental) { // rentals never took stock
         await conn.execute('UPDATE Listings SET stock = stock + ? WHERE listing_id = ?', [a.line.quantity, a.line.listing_id]);
       }
     }
@@ -264,7 +265,7 @@ router.post('/:id(\\d+)/answer', safe(async (req, res) => {
   }
 
   const message = result.status === 'Declined'
-    ? 'You declined the whole order. The stock is back in your listings.'
+    ? 'You declined the whole order.'
     : `You accepted ${result.acceptedCount} of ${result.count} ${result.count === 1 ? 'product' : 'products'}. The buyer was notified.`;
   await renderSale(req, res, orderId, { message });
 }));
@@ -315,6 +316,20 @@ router.post('/:id(\\d+)/extensions/:extId(\\d+)/accept', safe(async (req, res) =
     if (!ext || ext.status !== 'Pending' || !['Accepted', 'On site'].includes(ext.order_status)) {
       await conn.rollback();
       return renderSale(req, res, orderId, { error: 'This extension request was already answered or the rental has ended.' });
+    }
+    // Double-booking check for the extra days: the machine may have been booked by someone else since the request.
+    const [[booked]] = await conn.execute(
+      `SELECT l.listing_id, l.stock, oi.quantity
+         FROM OrderItems oi JOIN Listings l ON l.listing_id = oi.listing_id
+        WHERE oi.order_id = ? AND oi.item_id = ? FOR UPDATE`, // FOR UPDATE: two answers for one listing wait for each other
+      [orderId, ext.item_id]
+    );
+    if (booked) {
+      const free = await checkRental(conn, booked, Number(booked.quantity), dayNumber(isoDay(ext.old_end)) + 1, dayNumber(isoDay(ext.new_end)), true);
+      if (!free.fits) {
+        await conn.rollback();
+        return renderSale(req, res, orderId, { error: `You can't accept this extension: ${free.text} Decline it, or ask the buyer for another end date.` });
+      }
     }
     // "AND rent_end = old_end": only if the end date is still the one the request was made for.
     const [moved] = await conn.execute(
@@ -378,7 +393,7 @@ router.post('/:id(\\d+)/extensions/:extId(\\d+)/decline', safe(async (req, res) 
   await renderSale(req, res, orderId, { message: `Extension of "${ext.item_name}" declined.` });
 }));
 
-// UPDATE: the machines came back (On site -> Returned). Their stock is available again;
+// UPDATE: the machines came back (On site -> Returned). Their days are free again;
 // extension requests still waiting are declined.
 router.post('/:id(\\d+)/return', safe(async (req, res) => {
   const orderId = Number(req.params.id);
@@ -397,11 +412,7 @@ router.post('/:id(\\d+)/return', safe(async (req, res) => {
       return renderSale(req, res, orderId, { error: 'Only a rental that is on site can be marked as returned.' });
     }
     buyerId = orders[0].buyer_id;
-    const [lines] = await conn.execute(
-      "SELECT listing_id, quantity FROM OrderItems WHERE order_id = ? AND line_status = 'Accepted'", [orderId]);
-    for (const line of lines) {
-      if (line.listing_id) await conn.execute('UPDATE Listings SET stock = stock + ? WHERE listing_id = ?', [line.quantity, line.listing_id]);
-    }
+    // Nothing to give back: a rental's stock is the fleet. The order's status 'Returned' frees its days.
     await conn.execute(
       "UPDATE RentalExtensions SET status = 'Declined', decline_reason = 'The machine was returned.', answered_at = NOW() WHERE order_id = ? AND status = 'Pending'",
       [orderId]

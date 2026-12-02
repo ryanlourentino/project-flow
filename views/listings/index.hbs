@@ -1,5 +1,5 @@
 <div class="eyebrow">Seller</div>
 <h1 class="mb-1">My Products</h1>
-<p class="text-muted">{{#if isRental}}Equipment you rent out{{else}}Materials you sell{{/if}}, with your own price and stock.</p>
+<p class="text-muted">{{#if isRental}}Equipment you rent out{{else}}Materials you sell{{/if}}, with your own price and {{#if isRental}}fleet size (the days decide how many are free){{else}}stock{{/if}}.</p>
 
 {{> listing-page}}

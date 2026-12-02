@@ -10,7 +10,7 @@
                 <th>Category</th>
                 <th class="text-end">{{#if isRental}}Your price per day{{else}}Your price{{/if}}</th>
                 <th class="text-end">Market avg.</th>
-                <th class="text-end">Stock</th>
+                <th class="text-end">{{#if isRental}}Machines{{else}}Stock{{/if}}</th>
                 <th class="text-end">Min. order</th>
                 <th class="text-end">Lead time</th>
             </tr>
@@ -67,7 +67,7 @@
                 class="form-control">
         </div>
         <div class="col-md-3">
-            <label for="new-stock" class="form-label">4. Stock</label>
+            <label for="new-stock" class="form-label">4. {{#if isRental}}Machines you own{{else}}Stock{{/if}}</label>
             <input id="new-stock" type="number" name="stock" value="{{newStock}}" min="0" max="{{stockMax}}" step="1"
                 required class="form-control">
         </div>

@@ -20,7 +20,7 @@
             <th class="ps-3">Item</th>
             <th>Category</th>
             <th class="text-end">{{#if isRental}}Rental price{{else}}Price{{/if}}</th>
-            <th class="text-end">Stock</th>
+            <th class="text-end">{{#if @root.isRental}}Machines{{else}}Stock{{/if}}</th>
             <th>Terms</th>
             <th class="pe-3 text-end">Actions</th>
           </tr>
@@ -40,7 +40,7 @@
                   <input id="edit-price" type="number" name="price" value="{{editPrice}}" min="0.01" step="0.01" required autofocus class="form-control form-control-sm">
                 </div>
                 <div class="col-md-3">
-                  <label for="edit-stock" class="form-label small fw-semibold">Stock</label>
+                  <label for="edit-stock" class="form-label small fw-semibold">{{#if @root.isRental}}Machines you own{{else}}Stock{{/if}}</label>
                   <input id="edit-stock" type="number" name="stock" value="{{editStock}}" min="0" max="{{@root.stockMax}}" step="1" required class="form-control form-control-sm">
                 </div>
                 <div class="col-md-3">

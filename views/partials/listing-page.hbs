@@ -38,7 +38,7 @@
           <input id="new-price" type="number" name="price" value="{{newPrice}}" min="0.01" step="0.01" required class="form-control">
         </div>
         <div class="col-md-3">
-          <label for="new-stock" class="form-label small fw-semibold">Stock</label>
+          <label for="new-stock" class="form-label small fw-semibold">{{#if isRental}}Machines you own{{else}}Stock{{/if}}</label>
           <input id="new-stock" type="number" name="stock" value="{{newStock}}" min="0" max="{{stockMax}}" step="1" required class="form-control">
         </div>
         <div class="col-md-3">
