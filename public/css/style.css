@@ -195,3 +195,16 @@ html { scrollbar-gutter: stable; }
 
 /* A dashboard tile with something waiting for the user (new orders to answer, deliveries to confirm, orders to rate). */
 .stat-tile-alert { border-color: var(--pf-black); box-shadow: inset 4px 0 0 var(--pf-black); }
+
+/* ---------- Public homepage (views/home.hbs) ---------- */
+/* Hero: a black panel with white text, like the proposal's cover. */
+.home-hero { background-color: var(--pf-black); color: #ffffff; border-radius: 0.75rem; padding: 3rem 2.5rem; }
+.home-eyebrow { color: #bdbdbd; }
+.home-title { font-size: clamp(3rem, 6vw, 5rem); line-height: 0.95; color: #ffffff; }
+.home-lead { font-size: 1.15rem; color: #dcdcdc; max-width: 36rem; }
+.home-number { border: 1px solid #3a3a3a; border-radius: 0.5rem; padding: 0.9rem 1rem; color: #bdbdbd; font-size: 0.9rem; }
+.home-number .stat-value { color: #ffffff; }
+.home-card { border-color: var(--pf-gray-200); }
+.home-step { border-top: 3px solid var(--pf-black); padding-top: 0.75rem; height: 100%; }
+.home-step-number { font-family: 'Bebas Neue', sans-serif; font-size: 2.2rem; line-height: 1; color: var(--pf-gray-500); }
+section[id] { scroll-margin-top: 5rem; }   /* menu links to #how etc. don't hide the title under the sticky menu */

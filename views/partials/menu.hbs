@@ -21,6 +21,12 @@
       <li class="nav-item"><a class="nav-link{{#if nav.orders}} active{{/if}}" href="/orders">Orders</a></li>
       <li class="nav-item"><a class="nav-link{{#if nav.cart}} active{{/if}}" href="/cart">Cart{{> cart-count}}</a></li>
       {{/if}}
+      {{else}}
+      {{!-- Visitors: the homepage sections. --}}
+      <li class="nav-item"><a class="nav-link" href="/#for">Who it's for</a></li>
+      <li class="nav-item"><a class="nav-link" href="/#how">How it works</a></li>
+      <li class="nav-item"><a class="nav-link" href="/#about">About</a></li>
+      <li class="nav-item"><a class="nav-link" href="/#contact">Contact</a></li>
       {{/if}}
     </ul>
     {{#if user}}
