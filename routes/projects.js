@@ -5,6 +5,7 @@ const db = require('../db');
 const {
   DOC_TYPES, MAX_BYTES, receiveFile, looksLikeItsType, storedPath, diskPath, removeFile, sizeText,
 } = require('../lib/documents');
+const { readText, canRead, findFacts, TEXT_MAX } = require('../lib/ocr');
 
 const router = express.Router();
 const NAME_MAX = 255;    // Projects.proj_name is VARCHAR(255)
@@ -171,7 +172,8 @@ router.delete('/:id(\\d+)', safe(async (req, res) => {
 // READ: the project page's data. form: what was typed in the upload form (kept after an error);
 // without it, ?order=<id> pre-selects an order and "Delivery receipt" (the link from an order page).
 // edit: { docId, values }: show that document as an edit form (values = what was typed, after an error).
-async function projectData(req, project, form = {}, edit = {}) {
+// view: q (search words), textDocId / textValue (show that document's text as an editor).
+async function projectData(req, project, form = {}, edit = {}, view = {}) {
   const [orders] = await db.execute(
     `SELECT po.order_id, po.ordered_at, po.order_status, po.total_value, u.company_name AS seller_name
        FROM PurchaseOrders po JOIN Users u ON u.user_id = po.seller_id
@@ -179,12 +181,18 @@ async function projectData(req, project, form = {}, edit = {}) {
       ORDER BY po.ordered_at DESC, po.order_id DESC`,
     [project.proj_id, req.contractorId]
   );
+  // Search: the words may be in the title, the file name or the text read from the picture (% and _ are plain letters).
+  const q = String(view.q ?? '').trim().slice(0, 100);
+  const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+  const [[{ doc_count: docCount }]] = await db.execute(
+    'SELECT COUNT(*) AS doc_count FROM ProjectDocumentation WHERE proj_id = ?', [project.proj_id]);
   const [docs] = await db.execute(
-    `SELECT d.doc_id, d.doc_type, d.title, d.file_name, d.mime_type, d.file_size, d.order_id, d.uploaded_at
+    `SELECT d.doc_id, d.doc_type, d.title, d.file_name, d.mime_type, d.file_size, d.order_id, d.uploaded_at, d.ocr_text
        FROM ProjectDocumentation d
       WHERE d.proj_id = ?
+        ${q ? 'AND (d.title LIKE ? OR d.file_name LIKE ? OR d.ocr_text LIKE ?)' : ''}
       ORDER BY d.uploaded_at DESC, d.doc_id DESC`,
-    [project.proj_id]
+    q ? [project.proj_id, like, like, like] : [project.proj_id]
   );
   const orderId = Number(form.order_id);
   const docType = form.doc_type ?? 'Delivery receipt';
@@ -195,8 +203,23 @@ async function projectData(req, project, form = {}, edit = {}) {
     project,
     orders,
     spent: spentCents / 100,
+    docCount,
+    q,
     documents: docs.map((d) => {
-      const doc = { ...d, size: sizeText(d.file_size), isImage: d.mime_type.startsWith('image/') };
+      const doc = {
+        ...d,
+        ocr_text: undefined, // the long text is sent to the page only for the document being edited
+        size: sizeText(d.file_size),
+        isImage: d.mime_type.startsWith('image/'),
+        canRead: canRead(d.mime_type),
+        hasText: Boolean(d.ocr_text),
+        facts: d.ocr_text ? factsForList(d.ocr_text) : null,
+        foundInText: Boolean(q && d.ocr_text && d.ocr_text.toLowerCase().includes(q.toLowerCase())
+          && !`${d.title} ${d.file_name}`.toLowerCase().includes(q.toLowerCase())),
+      };
+      if (d.doc_id === view.textDocId) {
+        return { ...doc, textEditing: true, textValue: view.textValue ?? d.ocr_text ?? '', textMax: TEXT_MAX };
+      }
       if (d.doc_id !== edit.docId) return doc;
       // The edit form starts with the saved values, or with what was typed when something was wrong.
       const typed = edit.values || {};
@@ -229,8 +252,46 @@ async function findProject(req, id) {
 // Send the documents part (#documents) after an upload, edit or delete.
 async function renderDocuments(req, res, project, opts = {}) {
   res.render('partials/project-documents', {
-    layout: false, ...(await projectData(req, project, opts.form, opts.edit)), message: opts.message, error: opts.error,
+    layout: false, ...(await projectData(req, project, opts.form, opts.edit, opts.view)), message: opts.message, error: opts.error,
   });
+}
+
+// "$2,684.88" for a number of cents.
+const dollars = (cents) => `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+// The short line under a document in the list: the date and total found in its text.
+function factsForList(text) {
+  const { date, totalCents } = findFacts(text);
+  if (!date && totalCents === null) return null;
+  return { date, total: totalCents === null ? null : dollars(totalCents) };
+}
+
+// Read the picture of a document with Tesseract and save the text. If linkOrder is true and the text names an order
+// of THIS project (for example "Order No: 33505"), the document is linked to that order.
+// Returns { summary } (a sentence for the page) or { error }.
+async function scanDocument(req, project, doc, linkOrder) {
+  const { text, error } = await readText(diskPath(doc.doc_url));
+  if (error) return { error };
+  if (!text) return { summary: 'No text was found on the picture.', empty: true };
+  const facts = findFacts(text);
+  let linked = null;
+  if (linkOrder && facts.orderIds.length > 0) {
+    const [own] = await db.execute(
+      `SELECT order_id FROM PurchaseOrders WHERE proj_id = ? AND contractor_id = ? AND order_id IN (${facts.orderIds.map(() => '?').join(', ')})`,
+      [project.proj_id, req.contractorId, ...facts.orderIds]
+    );
+    const ownIds = new Set(own.map((o) => o.order_id));
+    linked = facts.orderIds.find((id) => ownIds.has(id)) ?? null;
+  }
+  await db.execute(
+    'UPDATE ProjectDocumentation SET ocr_text = ?, ocr_at = NOW(), order_id = COALESCE(?, order_id) WHERE doc_id = ?',
+    [text, linked, doc.doc_id]
+  );
+  const found = [];
+  if (facts.date) found.push(`date ${facts.date}`);
+  if (facts.totalCents !== null) found.push(`total ${dollars(facts.totalCents)}`);
+  if (linked) found.push(`linked to order #${linked}`);
+  return { summary: found.length > 0 ? `Read the receipt: ${found.join(', ')}.` : 'The text was read (no date or total found).' };
 }
 
 // Check the kind, title and order typed in the upload or edit form. Returns { values } or { error }.
@@ -279,19 +340,25 @@ router.post('/:id(\\d+)/documents', receiveFile, safe(async (req, res) => {
   if (error) return fail(project, error);
   const { docType, title, orderId } = values;
 
-  await db.execute(
+  const [saved] = await db.execute(
     `INSERT INTO ProjectDocumentation (proj_id, order_id, doc_type, title, doc_url, file_name, mime_type, file_size)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     [project.proj_id, orderId, docType, title, storedPath(req.file), req.file.originalname.slice(0, 255),
       req.file.mimetype, req.file.size]
   );
+  // A picture with the "read the text" box ticked is read now. If that does not work, the upload still counts.
+  if (req.body.ocr && canRead(req.file.mimetype)) {
+    const scan = await scanDocument(req, project, { doc_id: saved.insertId, doc_url: storedPath(req.file) }, !orderId);
+    if (scan.error) return renderDocuments(req, res, project, { message: `"${title}" was uploaded.`, error: scan.error });
+    return renderDocuments(req, res, project, { message: `"${title}" was uploaded. ${scan.summary}` });
+  }
   await renderDocuments(req, res, project, { message: `"${title}" was uploaded.` });
 }));
 
 // One document of one of the Contractor's own projects.
 async function findDocument(req, projectId, docId) {
   const [rows] = await db.execute(
-    `SELECT d.doc_id, d.title, d.doc_url, d.file_name, d.mime_type
+    `SELECT d.doc_id, d.title, d.doc_url, d.file_name, d.mime_type, d.order_id
        FROM ProjectDocumentation d JOIN Projects p ON p.proj_id = d.proj_id
       WHERE d.doc_id = ? AND d.proj_id = ? AND p.contractor_id = ?`,
     [docId, projectId, req.contractorId]
@@ -320,6 +387,54 @@ router.get('/:id(\\d+)/documents', safe(async (req, res) => {
   const project = await findProject(req, Number(req.params.id));
   if (!project) return res.send('<div class="alert alert-danger" role="alert">That project no longer exists.</div>');
   await renderDocuments(req, res, project);
+}));
+
+// SEARCH: only the table, for the words typed in the search box (title, file name or the text read from the picture).
+router.get('/:id(\\d+)/documents/search', safe(async (req, res) => {
+  if (!req.get('HX-Request')) return res.redirect(`/projects/${req.params.id}`);
+  const project = await findProject(req, Number(req.params.id));
+  if (!project) return res.send('<div class="alert alert-danger" role="alert">That project no longer exists.</div>');
+  res.render('partials/document-table', { layout: false, ...(await projectData(req, project, {}, {}, { q: req.query.q })) });
+}));
+
+// READ OCR: read (or read again) the text on a picture.
+router.post('/:id(\\d+)/documents/:docId(\\d+)/ocr', safe(async (req, res) => {
+  const project = await findProject(req, Number(req.params.id));
+  if (!project) return res.send('<div class="alert alert-danger" role="alert">That project no longer exists.</div>');
+  const doc = await findDocument(req, project.proj_id, Number(req.params.docId));
+  if (!doc) return renderDocuments(req, res, project, { error: 'That document no longer exists.' });
+  if (!canRead(doc.mime_type)) {
+    return renderDocuments(req, res, project, { error: 'Only pictures (JPG, PNG, WEBP) can be read. For a PDF you can type the text yourself.' });
+  }
+  const scan = await scanDocument(req, project, doc, !doc.order_id);
+  if (scan.error) return renderDocuments(req, res, project, { error: scan.error });
+  await renderDocuments(req, res, project, scan.empty
+    ? { error: `"${doc.title}": ${scan.summary}` }
+    : { message: `"${doc.title}": ${scan.summary}`, view: { textDocId: doc.doc_id } });
+}));
+
+// Show the text of one document in an editor (the Contractor checks what the reader got wrong).
+router.get('/:id(\\d+)/documents/:docId(\\d+)/text', safe(async (req, res) => {
+  if (!req.get('HX-Request')) return res.redirect(`/projects/${req.params.id}`);
+  const project = await findProject(req, Number(req.params.id));
+  if (!project) return res.send('<div class="alert alert-danger" role="alert">That project no longer exists.</div>');
+  const doc = await findDocument(req, project.proj_id, Number(req.params.docId));
+  if (!doc) return renderDocuments(req, res, project, { error: 'That document no longer exists.' });
+  await renderDocuments(req, res, project, { view: { textDocId: doc.doc_id } });
+}));
+
+// UPDATE the text (typed or corrected). Empty = remove the text.
+router.put('/:id(\\d+)/documents/:docId(\\d+)/text', safe(async (req, res) => {
+  const project = await findProject(req, Number(req.params.id));
+  if (!project) return res.send('<div class="alert alert-danger" role="alert">That project no longer exists.</div>');
+  const doc = await findDocument(req, project.proj_id, Number(req.params.docId));
+  if (!doc) return renderDocuments(req, res, project, { error: 'That document no longer exists.' });
+  const text = String(req.body.text ?? '').replace(/\r\n/g, '\n').trim();
+  if (text.length > TEXT_MAX) {
+    return renderDocuments(req, res, project, { error: `The text can have at most ${TEXT_MAX} characters.`, view: { textDocId: doc.doc_id, textValue: text } });
+  }
+  await db.execute('UPDATE ProjectDocumentation SET ocr_text = ?, ocr_at = NOW() WHERE doc_id = ?', [text || null, doc.doc_id]);
+  await renderDocuments(req, res, project, { message: text ? `The text of "${doc.title}" was saved.` : `The text of "${doc.title}" was removed.` });
 }));
 
 // Show one document as an edit form.
@@ -356,7 +471,8 @@ router.put('/:id(\\d+)/documents/:docId(\\d+)', receiveFile, safe(async (req, re
   if (req.file) {
     await db.execute(
       `UPDATE ProjectDocumentation
-          SET doc_type = ?, title = ?, order_id = ?, doc_url = ?, file_name = ?, mime_type = ?, file_size = ?
+          SET doc_type = ?, title = ?, order_id = ?, doc_url = ?, file_name = ?, mime_type = ?, file_size = ?,
+              ocr_text = NULL, ocr_at = NULL
         WHERE doc_id = ?`,
       [values.docType, values.title, values.orderId, storedPath(req.file), req.file.originalname.slice(0, 255),
         req.file.mimetype, req.file.size, doc.doc_id]
@@ -366,7 +482,7 @@ router.put('/:id(\\d+)/documents/:docId(\\d+)', receiveFile, safe(async (req, re
     await db.execute('UPDATE ProjectDocumentation SET doc_type = ?, title = ?, order_id = ? WHERE doc_id = ?',
       [values.docType, values.title, values.orderId, doc.doc_id]);
   }
-  await renderDocuments(req, res, project, { message: `"${values.title}" was saved${req.file ? ' with the new file' : ''}.` });
+  await renderDocuments(req, res, project, { message: `"${values.title}" was saved${req.file ? ' with the new file (read its text again if you need it)' : ''}.` });
 }));
 
 // DELETE: the row and the file.
