@@ -1,5 +1,5 @@
 # Project Flow
-Software Engineering in Construction Management
+Software Engineering in Construction Information Systems
 
 ## Student Information
 | Name | Student ID |
@@ -20,7 +20,7 @@ docker compose up --build
 ```
 
 Open http://localhost:3000 and log in with one of the demo accounts below. The first start builds the database:
-`db/init/01_etl.sql` loads the TSV files from `db/data`, then the numbered files `02` to `10` add the web app's tables
+`db/init/01_etl.sql` loads the TSV files from `db/data`, then the numbered files `02` onward (up to `24`) add the web app's tables
 and demo data, in order (this takes a little while). Reset the database with `docker compose down -v`.
 Uploaded project documents are stored in the `uploads/` folder (not in the database, not in git); after a database
 reset you can delete the files in `uploads/documents/` as well.
@@ -46,7 +46,7 @@ public/           CSS, JS, uploaded photos
 db/               TSV source data and numbered SQL init files
 docs/             ERDs, changelog, team workflow (CONTRIBUTING.md)
 ```
-## Features (Assignment #4: CRUD with HTMX)
+## Features (Assignments #4 and #5)
 
 Every page that changes data uses HTMX: the server sends back only the changed part of the page, so nothing reloads.
 
@@ -74,6 +74,8 @@ Every change is checked on the server: required fields, number ranges, and that 
 
 ## Demo accounts
 
+A step-by-step demo story with all accounts is in [docs/DEMO.md](docs/DEMO.md).
+
 You can also create your own account at `/register` (Sign up). Every company in the ETL data has an account. Passwords are placeholders for testing only:
 the ETL sets each password to `changeme-<company id>`, stored as a SHA-256 hash.
 
@@ -89,6 +91,20 @@ To find another account of a type:
     docker compose exec db mysql -uroot -prootpassword projectflow -e "SELECT username, source_company_id FROM Users WHERE account_type='Supplier' LIMIT 5;"
 
 Its password is `changeme-` followed by its `source_company_id`.
+
+## Not in this version
+
+The site map below is the full plan. Built in this version: homepage, sign up and login for all roles, dashboards,
+suppliers' and rental partners' products and stock (page, CSV and API), cart, orders with rental double-booking check,
+reminders, ratings, project documents with receipt OCR, Admin review and commission. Still future work (marked low
+priority or not built):
+
+- Blog, team pages and the contact form (the homepage has contact details and a map link)
+- A separate Site Engineer login (site engineers are a role of the Contractor account)
+- Offline phone queue and sync, mobile app scanner (OCR works on photos uploaded on the website)
+- Express delivery with drivers and truck tracking
+- AI reminders, AI predictive procurement, BIM upload, low-resource alerts
+- SaaS plans, real payments, and safer password hashing (demo passwords use SHA-256)
 
 ## Priority Legend
 
