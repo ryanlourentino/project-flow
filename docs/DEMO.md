@@ -30,15 +30,3 @@ grader in the same week. The grader's owner has only one machine.
 | 7. Finish | Contractor A, Admin | Confirm Received, rate the seller (stars). Admin: **Orders & commission** shows the platform's commission | "The platform earns 2% on materials and 10% on rentals once the seller accepts." |
 
 Tip for scene 6: a photo of a printed page with "Order No: <number>", "Date" and "Total" lines works well.
-
-## How the example story from the course maps to Project Flow
-
-| Course example (RFQ story) | In Project Flow |
-|---|---|
-| a) Supplier posts products and prices, can CRUD them | **My Products** (create, read, update, delete) and the **Stock** page / Stock API |
-| b) Contractor builds a list of products to buy; create, read, update, delete before sending | **Cart** (add, change quantity, remove) before **Checkout**; a pending order can be cancelled |
-| c) Supplier receives the request and decides how to answer | **Orders (seller)**: accept or decline each line with a reason, planned delivery date |
-| d) Contractor decides which supplier to use | Offers are compared by price on the category and product pages before ordering; ratings help later choices |
-
-Our model is a marketplace with listed prices, so we tell a marketplace story (price comparison, cart, orders)
-instead of RFQ, as the assignment allows.
