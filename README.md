@@ -24,6 +24,13 @@ Open http://localhost:3000 and log in with one of the demo accounts below. The f
 and demo data, in order (this takes a little while). Reset the database with `docker compose down -v`.
 Uploaded project documents are stored in the `uploads/` folder (not in the database, not in git); after a database
 reset you can delete the files in `uploads/documents/` as well.
+
+**Receipt OCR.** The Docker image installs Tesseract (`tesseract-ocr`, English). When a photo (JPG, PNG, WEBP) is
+uploaded with "Read the text on the picture" ticked, the server reads it, saves the text, finds the date, the total and
+an order number of the same project (and links the document to that order), and makes the text searchable. PDFs are not
+read: use "Add text" to type their text by hand. Text can be corrected on the "Text" button. Set `OCR_LANGS` in `.env`
+for more languages (the language pack must be installed in the image). After pulling this change run
+`docker compose down -v` and `docker compose up -d --build` (new database column, new image).
 MySQL is also reachable from a database tool at `127.0.0.1:3307` (user and password from `.env`).
 
 ## Project structure
@@ -51,7 +58,7 @@ Every page that changes data uses HTMX: the server sends back only the changed p
 | Categories | Admin manages, everyone browses | `/categories`, `/categories/manage` | Add category | Cards with search, products per category | Rename, description | Only when the category has no products |
 | Listings (My Products) | Supplier, Rental | `/listings` | Pick category and product (or add a new product, marked "New" until the Admin reviews it), set price, stock (for a Rental partner: the number of machines owned, the fleet), minimum order, lead time | Own listings with search and pages | Price, stock, terms, description | With confirm |
 | Cart | Contractor | `/cart` | "Add to cart" on a product's offers page | Grouped by seller, with totals | Quantity (checked against stock and minimum order) | One line or all |
-| Projects | Contractor | `/projects` | Name, site address, phase; documents (PDF or photo, linked to an order) | In construction order; project page with its orders, money spent and documents | Name, address, phase | Not while documents or orders belong to it; documents can be edited (kind, title, order, replace the file) or deleted |
+| Projects | Contractor | `/projects` | Name, site address, phase; documents (PDF or photo, linked to an order); receipt photos are read by OCR (Tesseract, on our own server, no internet) | In construction order; project page with its orders, money spent and documents | Name, address, phase | Not while documents or orders belong to it; documents can be edited (kind, title, order, replace the file) or deleted |
 | Orders | Contractor | `/orders` | Checkout: the cart becomes one order per seller, for a project; rentals with start and end date. Double-booking check: a machine can't be rented on days when the whole fleet is already booked (live message on the product page, red line in the cart, refused at checkout and for extensions; the message says when the same period is free) | My orders (newest first), one order with its lines | Cancel while Pending (materials stock back; a cancelled rental frees its days), Confirm received (materials), ask a rental extension, rate the seller (1-5 stars + comment, can be changed) | - |
 | Reminders | Contractor | product page, `/cart`, checkout | (demo rules in `22_reminder_rules.sql`) | "Don't forget": products usually needed with the ones you buy (rebar -> tie wire, concrete -> formwork, ground rod -> grounding wire, helmet -> vest...), with the lowest price and number of offers | - | - |
 | Orders (seller) | Supplier, Rental | `/sales` | - | Incoming orders: New / In progress / Done, number of new orders on the tab | Accept or decline each line with a reason (partial accept, stock back, new total), planned delivery date, message; then Dispatched (materials) or On site (rentals); accept / decline rental extensions; Returned (the booked days are free again); accepting an extension is refused if another order booked those days meanwhile | - |
