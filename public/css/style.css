@@ -227,3 +227,7 @@ section[id] { scroll-margin-top: 5rem; }
 /* Stock & prices: a row with unsaved changes */
 .stock-table tr.row-changed > td { background: #eef4ff; }
 .stock-table tr.row-changed input { border-color: #0d6efd; font-weight: 600; }
+
+/* Company name in the menu: a link to My account */
+.account-link { color: inherit; text-decoration: none; }
+.account-link:hover, .account-link.active { text-decoration: underline; text-underline-offset: 4px; }
