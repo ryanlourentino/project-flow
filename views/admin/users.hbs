@@ -1,0 +1,18 @@
+<div class="eyebrow">Admin</div>
+<h1 class="mb-3">Manage</h1>
+{{> admin-tabs}}
+
+<p class="text-muted">
+  All accounts, to look at only. When someone <strong>asked for help</strong> with a forgotten password, contact them by the
+  phone or email shown here, check that it is really them, then click <strong>Reset password</strong>. You get a temporary
+  password to tell them; they must choose their own at the next login.
+</p>
+
+<div class="search-box mb-3">
+  {{> search-icon}}
+  <input id="user-search" type="search" name="q" maxlength="100" class="form-control" placeholder="Search by company, username or email..."
+         hx-get="/admin/users/results" hx-trigger="input changed delay:300ms, search"
+         hx-target="#user-results" hx-swap="outerHTML" hx-include="#user-filter">
+</div>
+
+{{> admin-user-results}}

@@ -3,7 +3,7 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const { engine } = require('express-handlebars');
 const config = require('./config');
-const { loadUser, requireLogin, requireRole } = require('./middleware/auth');
+const { loadUser, forceNewPassword, requireLogin, requireRole } = require('./middleware/auth');
 const { loadAdminCounts } = require('./middleware/admin');
 
 const app = express();
@@ -34,6 +34,7 @@ app.use(express.urlencoded({ extended: true })); // parse form bodies
 app.use(cookieParser(config.cookieSecret));      // signed cookies
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(loadUser); // who is logged in? (req.user and res.locals.user)
+app.use(forceNewPassword); // a temporary password (from the Admin) must be replaced first
 
 // Which menu tab is active (views/partials/menu.hbs underlines it).
 app.use((req, res, next) => {
@@ -56,6 +57,7 @@ app.use((req, res, next) => {
     listings: req.path.startsWith('/admin/listings'),
     products: req.path.startsWith('/admin/products'),
     orders: req.path.startsWith('/admin/orders'),
+    users: req.path.startsWith('/admin/users'),
   };
   next();
 });
@@ -64,6 +66,7 @@ app.use((req, res, next) => {
 app.use('/', require('./routes/home'));                 // / (public homepage)
 app.use('/', require('./routes/auth'));                 // /login, /logout
 app.use('/register', require('./routes/register'));   // sign up (public)
+app.use('/forgot-password', require('./routes/forgot')); // ask the Admin for help with a forgotten password (public)
 app.use('/dashboard', require('./routes/dashboard'));
 app.use('/account', requireLogin, require('./routes/account')); // My account: details and password
 app.use('/categories/manage', loadAdminCounts); // before the categories router, which answers the request
@@ -85,6 +88,7 @@ app.use('/admin/suppliers', require('./routes/admin-suppliers'));
 app.use('/admin/listings', require('./routes/admin-listings'));
 app.use('/admin/products', require('./routes/admin-products'));
 app.use('/admin/orders', require('./routes/admin-orders'));
+app.use('/admin/users', require('./routes/admin-users'));
 
 app.listen(3000, () => {
   console.log('Project Flow listening on port 3000');
