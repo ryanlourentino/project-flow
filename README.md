@@ -20,7 +20,7 @@ docker compose up --build
 ```
 
 Open http://localhost:3000 and log in with one of the demo accounts below. The first start builds the database:
-`db/init/01_etl.sql` loads the TSV files from `db/data`, then the numbered files `02` onward (up to `24`) add the web app's tables
+`db/init/01_etl.sql` loads the TSV files from `db/data`, then the numbered files `02` onward (up to `25`) add the web app's tables
 and demo data, in order (this takes a little while). Reset the database with `docker compose down -v`.
 Uploaded project documents are stored in the `uploads/` folder (not in the database, not in git); after a database
 reset you can delete the files in `uploads/documents/` as well.
@@ -56,6 +56,7 @@ Every page that changes data uses HTMX: the server sends back only the changed p
 | Sign up | Visitors | `/register` | New account: choose Contractor (with a role: procurement / project manager / logistic / site engineer), Material supplier (optional ISO certificate number) or Equipment rental partner; company, email, phone, address, username (checked while typing), password. Logged in at once, with a welcome notification. A new Supplier waits for the Admin's review (Manage > Suppliers > Waiting for review) before getting the Verified badge | - | - | - |
 | Dashboard | Everyone | `/dashboard` | - | Account details, 4 clickable tiles per account type (Contractor: open orders with what to do - confirm received, rate - cart, active projects, total bought; Supplier / Rental partner: new orders to answer, rating, on sale, verification or new products; Admin: suppliers and products to review, listings, commission earned). A tile turns black-edged when something waits for the user. Latest 5 orders (whole row opens the order), earlier purchases from the source data (Contractor), notifications | Mark notifications as read | - |
 | My account | Everyone | `/account` | - | Username and account type (fixed), company details; a Supplier sees its certificate status | Company name, email, phone, address; a Contractor's role; a Supplier's ISO certificate number until the Admin has decided; password (current password first, at least 8 characters, new one typed twice; a notification confirms it) | - |
+| Forgot password | Visitors, Admin | `/forgot-password`, Manage > Users (`/admin/users`) | A user who cannot log in sends username + account email from the login page's "Forgot password?" link (same answer for every input, one open request per user, 10 per hour per address; no email is sent) | Admin: all accounts to look at (company, username, type, email, phone, address, role / verification), search, filters (All, Asked for help, per account type), the people who asked on top, a count on the tab | Admin: Reset password creates a random temporary password, shown once, valid 24 hours; the user must choose their own at the next login (nothing else opens before that); Dismiss closes a request. Admin accounts cannot be reset here | - |
 | Categories | Admin manages, everyone browses | `/categories`, `/categories/manage` | Add category | Cards with search, products per category | Rename, description | Only when the category has no products |
 | Listings (My Products) | Supplier, Rental | `/listings` | Pick category and product (or add a new product, marked "New" until the Admin reviews it), set price, stock (for a Rental partner: the number of machines owned, the fleet), minimum order, lead time | Own listings with search and pages | Price, stock, terms, description | With confirm |
 | Cart | Contractor | `/cart` | "Add to cart" on a product's offers page | Grouped by seller, with totals | Quantity (checked against stock and minimum order) | One line or all |
@@ -82,7 +83,7 @@ the ETL sets each password to `changeme-<company id>`, stored as a SHA-256 hash.
 
 | Account type | What it can do | Username | Password |
 |---|---|---|---|
-| Admin | Manage: categories, supplier verification, all listings, review of new products, orders & commission | `admin` | `admin1234` |
+| Admin | Manage: categories, supplier verification, all listings, review of new products, users (help with forgotten passwords), orders & commission | `admin` | `admin1234` |
 | Supplier | My Products: list materials with own price and stock; browse and compare offers | `superior_foundations_99_28001683` | `changeme-28001683` |
 | Rental | My Products: list rentable equipment; browse and compare offers | `atlas_foundations_51794209` | `changeme-51794209` |
 | Contractor | Compare offers, Cart, Projects | `central_hardware_03028108` | `changeme-03028108` |
