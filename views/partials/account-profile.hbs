@@ -1,0 +1,65 @@
+{{!-- The "Company details" card on My account (routes/account.js). HTMX swaps the whole card when saved. --}}
+<div id="profile-card" class="card shadow-sm mb-4">
+  <div class="card-header bg-white fw-semibold">Company details</div>
+  <div class="card-body">
+    {{#if message}}<div class="alert alert-success autohide" role="status">{{message}}</div>{{/if}}
+    {{#if hasErrors}}<div class="alert alert-danger autohide-error" role="alert">Please check the fields marked in red.</div>{{/if}}
+    <form hx-put="/account/profile" hx-target="#profile-card" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]" novalidate>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label for="acc-username" class="form-label">Username</label>
+          <input type="text" class="form-control" id="acc-username" value="{{user.username}}" disabled>
+          <div class="form-text">The username cannot be changed.</div>
+        </div>
+        <div class="col-md-6">
+          <label for="acc-type" class="form-label">Account type</label>
+          <input type="text" class="form-control" id="acc-type" value="{{user.account_type}}" disabled>
+        </div>
+        <div class="col-12">
+          <label for="acc-company" class="form-label">Company name</label>
+          <input type="text" class="form-control{{#if errors.company_name}} is-invalid{{/if}}" id="acc-company" name="company_name"
+                 maxlength="255" value="{{values.company_name}}" required>
+          {{#if errors.company_name}}<div class="invalid-feedback">{{errors.company_name}}</div>{{/if}}
+        </div>
+        {{#if isContractor}}
+        <div class="col-12">
+          <label for="acc-role" class="form-label">Your role <span class="text-muted small">(optional)</span></label>
+          <select class="form-select" id="acc-role" name="role">
+            <option value="">-</option>
+            {{#each roles}}<option {{#if selected}}selected{{/if}}>{{role}}</option>{{/each}}
+          </select>
+        </div>
+        {{/if}}
+        {{#if isSupplier}}
+        <div class="col-12">
+          <label for="acc-iso" class="form-label">ISO certificate number <span class="text-muted small">(optional)</span></label>
+          <input type="text" class="form-control" id="acc-iso" name="iso_certification" maxlength="100"
+                 value="{{values.iso_certification}}" {{#if isoLocked}}disabled{{/if}}>
+          <div class="form-text">
+            {{#if isoApproved}}Your company is verified by the Admin. To change the certificate, contact Project Flow.
+            {{else if isoRejected}}The Admin rejected this company{{#if reviewNote}}: {{reviewNote}}{{/if}}. Contact Project Flow to ask for a new review.
+            {{else}}The Admin checks it before your products get the Verified badge.{{/if}}
+          </div>
+        </div>
+        {{/if}}
+        <div class="col-md-6">
+          <label for="acc-email" class="form-label">Email</label>
+          <input type="email" class="form-control{{#if errors.email}} is-invalid{{/if}}" id="acc-email" name="email"
+                 maxlength="255" value="{{values.email}}" required>
+          {{#if errors.email}}<div class="invalid-feedback">{{errors.email}}</div>{{/if}}
+        </div>
+        <div class="col-md-6">
+          <label for="acc-phone" class="form-label">Phone <span class="text-muted small">(optional)</span></label>
+          <input type="tel" class="form-control{{#if errors.phone}} is-invalid{{/if}}" id="acc-phone" name="phone" maxlength="30" value="{{values.phone}}">
+          {{#if errors.phone}}<div class="invalid-feedback">{{errors.phone}}</div>{{/if}}
+        </div>
+        <div class="col-12">
+          <label for="acc-address" class="form-label">Address <span class="text-muted small">(optional)</span></label>
+          <input type="text" class="form-control" id="acc-address" name="address" maxlength="255" value="{{values.address}}">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-dark mt-3">Save details</button>
+    </form>
+  </div>
+</div>
+{{#if oob}}{{> account-link oob=true}}{{/if}}

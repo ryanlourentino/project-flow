@@ -31,9 +31,7 @@
       {{/if}}
     </ul>
     {{#if user}}
-    <span class="navbar-text small me-3 d-none d-md-inline">
-      {{user.company_name}} <span class="badge rounded-pill text-bg-light border fw-normal">{{user.account_type}}</span>
-    </span>
+    {{> account-link}}
     <form action="/logout" method="POST" class="d-flex">
       <button type="submit" class="btn btn-outline-dark btn-sm">Log out</button>
     </form>

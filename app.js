@@ -47,6 +47,7 @@ app.use((req, res, next) => {
     orders: req.path.startsWith('/orders'),
     sales: req.path.startsWith('/sales'),
     stock: req.path.startsWith('/stock') || req.path.startsWith('/api-access'),
+    account: req.path.startsWith('/account'),
   };
   // The tabs inside Manage (views/partials/admin-tabs.hbs).
   res.locals.adminTab = {
@@ -64,6 +65,7 @@ app.use('/', require('./routes/home'));                 // / (public homepage)
 app.use('/', require('./routes/auth'));                 // /login, /logout
 app.use('/register', require('./routes/register'));   // sign up (public)
 app.use('/dashboard', require('./routes/dashboard'));
+app.use('/account', requireLogin, require('./routes/account')); // My account: details and password
 app.use('/categories/manage', loadAdminCounts); // before the categories router, which answers the request
 app.use('/categories', requireLogin, require('./routes/categories'));
 app.use('/listings', requireRole('Supplier', 'Rental'), require('./routes/listings'));
