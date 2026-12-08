@@ -162,4 +162,37 @@ router.put('/password', safe(async (req, res) => {
   res.render('partials/account-password', { layout: false, errors: {}, message: 'Your password was changed.' });
 }));
 
+// After the Admin reset the password: the user logged in with the temporary password and must choose their own now.
+// (middleware/auth.js, forceNewPassword, sends them here and lets nothing else through.)
+router.get('/new-password', (req, res) => {
+  if (!req.user.must_change_password) return res.redirect('/account');
+  res.render('new-password', { title: 'Choose a new password', errors: {} });
+});
+
+router.post('/new-password', safe(async (req, res) => {
+  if (!req.user.must_change_password) return res.redirect('/account');
+  const next = String(req.body.new_password ?? '');
+  const again = String(req.body.new_password_confirm ?? '');
+  const [rows] = await db.execute(
+    'SELECT password, (temp_password_expires IS NOT NULL AND temp_password_expires < NOW()) AS expired FROM Users WHERE user_id = ?',
+    [req.user.user_id]);
+  if (rows[0] && rows[0].expired) {
+    res.clearCookie('session');
+    return res.redirect('/login');
+  }
+  const errors = {};
+  if (next.length < PASSWORD_MIN) errors.new_password = `At least ${PASSWORD_MIN} characters.`;
+  else if (next.length > PASSWORD_MAX) errors.new_password = `At most ${PASSWORD_MAX} characters.`;
+  else if (rows[0] && rows[0].password === sha256(next)) errors.new_password = 'Choose a different password than the temporary one.';
+  else if (next !== again) errors.new_password_confirm = 'The two passwords are not the same.';
+  if (Object.keys(errors).length) {
+    return res.status(400).render('new-password', { title: 'Choose a new password', errors });
+  }
+  await db.execute(
+    'UPDATE Users SET password = ?, must_change_password = 0, temp_password_expires = NULL WHERE user_id = ?',
+    [sha256(next), req.user.user_id]);
+  await notify(db, req.user.user_id, 'You chose a new password. You can now use it to log in.');
+  res.redirect('/dashboard');
+}));
+
 module.exports = router;

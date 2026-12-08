@@ -20,7 +20,7 @@ router.post('/login', async (req, res, next) => {
     const password = String(req.body.password ?? '');
 
     const [rows] = await db.execute(
-      'SELECT user_id, password FROM Users WHERE username = ?',
+      'SELECT user_id, password, must_change_password, (temp_password_expires IS NOT NULL AND temp_password_expires < NOW()) AS temp_expired FROM Users WHERE username = ?',
       [username]
     );
     // One message for "no such user" and "wrong password", so nobody can find out which usernames exist.
@@ -28,8 +28,17 @@ router.post('/login', async (req, res, next) => {
       return res.status(401).render('login', { title: 'Log in', error: 'Wrong username or password.', username });
     }
 
+    // A temporary password from the Admin works for 24 hours; after that the user asks again.
+    if (rows[0].must_change_password && rows[0].temp_expired) {
+      return res.status(401).render('login', {
+        title: 'Log in', username,
+        error: 'This temporary password has expired. Use "Forgot password?" to ask the Admin for a new one.',
+      });
+    }
+
     startSession(res, rows[0].user_id);
-    res.redirect('/dashboard');
+    // With a temporary password, the next page makes the user choose their own (middleware forceNewPassword).
+    res.redirect(rows[0].must_change_password ? '/account/new-password' : '/dashboard');
   } catch (err) {
     next(err);
   }

@@ -12,7 +12,7 @@ window) so two people can be logged in at once.
 | Contractor B | `premier_construction_19549147` | `changeme-19549147` |
 | Material supplier | `superior_foundations_99_28001683` | `changeme-28001683` |
 | Rental partner | `atlas_foundations_51794209` | `changeme-51794209` |
-| Admin | `admin` | `admin1234` |
+| Admin | `admin` | `admin1234` (do not change it before the demo) |
 
 ## The story
 
@@ -28,5 +28,6 @@ grader in the same week. The grader's owner has only one machine.
 | 5. Stock | Supplier | **Stock**: change a price and a stock number in the table, see the marked rows, press Save. Mention CSV and the Stock API page for a seller's own system | "A supplier updates all prices in one table, or from their own software through an API key." |
 | 6. Receipt scan | Contractor A | Project page > Documents: upload a receipt photo that shows an order number and a total, with OCR ticked. Show the found date and total, the automatic link to the order, then search for a word on the receipt | "The text is read on our own server, so it works without internet." |
 | 7. Finish | Contractor A, Admin | Confirm Received, rate the seller (stars). Admin: **Orders & commission** shows the platform's commission | "The platform earns 2% on materials and 10% on rentals once the seller accepts." |
+| 8. Forgot password (optional, 1 min) | Visitor, Admin | Login page > **Forgot password?**: type the username and email of a demo user. Admin > Manage > **Users**: the request is on top with its contact details; click **Reset password** and read out the temporary password. Log in as that user: the page asks for a new password first | "No email in this version, so the Admin plays that role: checks the person, then gives a temporary password that works for 24 hours." |
 
 Tip for scene 6: a photo of a printed page with "Order No: <number>", "Date" and "Total" lines works well.

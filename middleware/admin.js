@@ -5,9 +5,11 @@ async function adminCounts() {
   const [[counts]] = await db.execute(
     `SELECT (SELECT COUNT(*) FROM Suppliers
               WHERE verification_status = 'Pending' AND iso_certification IS NOT NULL) AS waiting_suppliers,
-            (SELECT COUNT(*) FROM Items WHERE is_reviewed = FALSE) AS new_products`
+            (SELECT COUNT(*) FROM Items WHERE is_reviewed = FALSE) AS new_products,
+            (SELECT COUNT(*) FROM PasswordRequests WHERE status = 'Open') AS password_requests`
   );
-  return { waitingSuppliers: Number(counts.waiting_suppliers), newProducts: Number(counts.new_products) };
+  return { waitingSuppliers: Number(counts.waiting_suppliers), newProducts: Number(counts.new_products),
+    passwordRequests: Number(counts.password_requests) };
 }
 
 // Middleware for the Admin pages: puts the numbers into the views (res.locals.adminCounts).

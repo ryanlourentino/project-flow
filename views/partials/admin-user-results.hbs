@@ -1,0 +1,76 @@
+<div id="user-results">
+  {{#if error}}<div class="alert alert-danger autohide-error" role="alert">{{error}}</div>{{/if}}
+  {{#if message}}<div class="alert alert-success autohide" role="status">{{message}}</div>{{/if}}
+  {{#if temp}}
+  {{!-- Shown once: not saved anywhere readable (only its hash is). --}}
+  <div class="alert alert-warning" role="alert">
+    <div class="fw-semibold mb-1">New temporary password for {{temp.company}} ({{temp.username}})</div>
+    <input type="text" readonly class="form-control font-monospace fs-5" value="{{temp.password}}" aria-label="Temporary password" onclick="this.select()">
+    <div class="small mt-1">Tell it to the person now: it is shown only once. It works for {{tempHours}} hours, and they must choose their own password when they log in.</div>
+  </div>
+  {{/if}}
+
+  <div class="d-flex flex-wrap gap-2 mb-3" hx-target="#user-results" hx-swap="outerHTML" hx-include="#user-search">
+    {{#each filters}}
+    <button type="button" class="btn btn-sm {{#if active}}btn-dark{{else}}btn-outline-dark{{/if}}"
+            hx-get="/admin/users/results" hx-vals='{"filter": "{{key}}"}'>{{label}} ({{count}})</button>
+    {{/each}}
+  </div>
+  <input type="hidden" id="user-filter" name="filter" value="{{filter}}">
+  <input type="hidden" id="user-current-page" name="page" value="{{page}}">
+
+  {{#if matchCount}}
+  <p class="text-muted small mb-2">Showing {{fromRow}}-{{toRow}} of {{matchCount}}{{#if q}} matching "<strong>{{q}}</strong>"{{/if}}</p>
+  <div class="card shadow-sm">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0" hx-target="#user-results" hx-swap="outerHTML"
+             hx-include="#user-search, #user-filter, #user-current-page">
+        <thead class="table-light">
+          <tr class="small text-uppercase text-nowrap">
+            <th class="ps-3">Account</th>
+            <th>Contact</th>
+            <th>Status</th>
+            <th class="pe-3 text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each users}}
+          <tr>
+            <td class="ps-3">
+              <div class="fw-medium">{{company_name}}</div>
+              <div class="small text-muted text-break">{{username}}</div>
+              <span class="badge rounded-pill text-bg-light border fw-normal">{{account_type}}</span>
+              {{#if detail}}<span class="small text-muted ms-1">{{detail}}</span>{{/if}}
+            </td>
+            <td class="small text-break">
+              {{email}}<br>
+              {{#if phone}}{{phone}}{{else}}<span class="text-muted">no phone</span>{{/if}}
+              {{#if address}}<div class="text-muted">{{address}}</div>{{/if}}
+            </td>
+            <td>
+              {{#if asked}}<span class="badge rounded-pill badge-waiting fw-normal text-nowrap">Asked for help</span>
+                <div class="small text-muted">{{date requested_at}}</div>{{/if}}
+              {{#if hasTemp}}<span class="small text-muted text-nowrap">Temporary password given</span>{{/if}}
+            </td>
+            <td class="pe-3 text-end text-nowrap">
+              {{#unless isAdminAccount}}
+              <button type="button" class="btn btn-sm {{#if asked}}btn-dark{{else}}btn-outline-dark{{/if}}"
+                      hx-post="/admin/users/{{user_id}}/reset"
+                      hx-confirm="Reset the password of {{company_name}}? Their current password stops working at once.">Reset password</button>
+              {{#if asked}}
+              <button type="button" class="btn btn-sm btn-outline-secondary" hx-put="/admin/users/{{user_id}}/dismiss">Dismiss</button>
+              {{/if}}
+              {{/unless}}
+            </td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {{> pager pager=pager url="/admin/users/results" target="#user-results" include="#user-search, #user-filter"}}
+  {{else}}
+  <p class="text-muted">No accounts here{{#if q}} matching "<strong>{{q}}</strong>"{{/if}}.</p>
+  {{/if}}
+</div>
+{{#unless title}}{{> admin-tabs oob=true}}{{/unless}}

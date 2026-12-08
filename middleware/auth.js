@@ -30,7 +30,7 @@ async function loadUser(req, res, next) {
 
   try {
     const [rows] = await db.execute(
-      `SELECT user_id, username, company_name, email, phone, address, account_type
+      `SELECT user_id, username, company_name, email, phone, address, account_type, must_change_password
          FROM Users WHERE user_id = ?`,
       [id]
     );
@@ -70,6 +70,14 @@ function startSession(res, userId) {
   });
 }
 
+// Guard: a user who logged in with a temporary password (set by the Admin) must choose their own first.
+// Everything else redirects to that page; logging out is still allowed.
+function forceNewPassword(req, res, next) {
+  if (!req.user || !req.user.must_change_password) return next();
+  if (req.path.startsWith('/account/new-password') || req.path === '/logout') return next();
+  return redirect(req, res, '/account/new-password');
+}
+
 // Guard: must be logged in.
 function requireLogin(req, res, next) {
   if (!req.user) return redirect(req, res, '/login');
@@ -89,4 +97,4 @@ function requireRole(...roles) {
   };
 }
 
-module.exports = { SESSION_COOKIE, loadUser, requireLogin, requireRole, startSession };
+module.exports = { SESSION_COOKIE, loadUser, forceNewPassword, requireLogin, requireRole, startSession };
