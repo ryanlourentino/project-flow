@@ -41,7 +41,8 @@ app.use((req, res, next) => {
   res.locals.nav = {
     dashboard: req.path.startsWith('/dashboard'),
     manage: req.path.startsWith('/categories/manage') || req.path.startsWith('/admin'),
-    categories: (req.path.startsWith('/categories') && !req.path.startsWith('/categories/manage')) || req.path.startsWith('/items') || req.path.startsWith('/sellers'),
+    categories: (req.path.startsWith('/categories') && !req.path.startsWith('/categories/manage')) || req.path.startsWith('/items'),
+    sellers: req.path.startsWith('/sellers'),
     products: req.path.startsWith('/listings'),
     cart: req.path.startsWith('/cart'),
     projects: req.path.startsWith('/projects'),
