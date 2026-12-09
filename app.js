@@ -90,6 +90,33 @@ app.use('/admin/products', require('./routes/admin-products'));
 app.use('/admin/orders', require('./routes/admin-orders'));
 app.use('/admin/users', require('./routes/admin-users'));
 
+// Nothing above answered: page not found.
+app.use((req, res) => {
+  // HTMX only swaps a normal answer into the page, so it gets a short message with status 200 (as everywhere else).
+  if (req.get('HX-Request')) {
+    return res.send('<div class="alert alert-danger" role="alert">That page or item was not found. Please reload the page.</div>');
+  }
+  res.status(404).render('error', {
+    title: 'Page not found', code: 404, heading: 'Page not found',
+    text: 'The page you are looking for does not exist or was moved.',
+  });
+});
+
+// Something went wrong (a route called next(err), or a request could not be read): a friendly page, details in the log.
+app.use((err, req, res, next) => {
+  console.error('Error on', req.method, req.originalUrl, '-', err);
+  if (res.headersSent) return next(err);
+  const status = err.status >= 400 && err.status < 500 ? err.status : 500;
+  if (req.get('HX-Request')) {
+    return res.send('<div class="alert alert-danger" role="alert">Something went wrong. Please reload the page.</div>');
+  }
+  res.status(status).render('error', status < 500
+    ? { title: 'Bad request', code: status, heading: 'We could not read that request',
+        text: 'The address or the form data was not valid. Please go back and try again.' }
+    : { title: 'Something went wrong', code: 500, heading: 'Something went wrong',
+        text: 'Sorry, this was our mistake. Please try again in a moment.' });
+});
+
 app.listen(3000, () => {
   console.log('Project Flow listening on port 3000');
 });
