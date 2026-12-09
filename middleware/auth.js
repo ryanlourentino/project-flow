@@ -2,6 +2,7 @@
 // The cookie only holds the user_id. The user is loaded from the database on every
 // request, so a change to the account (e.g. its type) applies immediately.
 const db = require('../db');
+const { isProfessional } = require('../lib/plans');
 
 const SESSION_COOKIE = 'session';
 
@@ -22,6 +23,7 @@ async function loadUser(req, res, next) {
   res.locals.isAdmin = false;
   res.locals.isSeller = false;
   res.locals.isBuyer = false;
+  res.locals.isPro = false;
   res.locals.cartCount = 0;
   res.locals.newSalesCount = 0;
 
@@ -46,6 +48,8 @@ async function loadUser(req, res, next) {
         const [[{ line_count: lineCount }]] = await db.execute(
           'SELECT COUNT(*) AS line_count FROM CartItems WHERE buyer_id = ?', [rows[0].user_id]);
         res.locals.cartCount = Number(lineCount);
+        // Starter or Professional plan (OCR, reminders and the supplier scorecard are Professional tools).
+        res.locals.isPro = await isProfessional(db, rows[0].user_id);
       }
       if (res.locals.isSeller) {
         // The number on the seller's Orders tab: new orders waiting for an answer.

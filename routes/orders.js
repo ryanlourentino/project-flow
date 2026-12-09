@@ -9,6 +9,7 @@ const {
 const { notify } = require('../lib/notify');
 const { checkRental } = require('../lib/availability');
 const { remindersFor } = require('../lib/reminders');
+const { isProfessional } = require('../lib/plans');
 const { pageNumber, buildPager, searchPattern } = require('../lib/pager');
 
 const router = express.Router();
@@ -45,7 +46,7 @@ async function checkoutData(req, rows, body = {}) {
   const itemIds = rows.map((r) => r.item_id);
   return {
     ...groupCart(rows),
-    reminders: await remindersFor(db, itemIds, itemIds), // last chance: "Did you also need ...?"
+    reminders: await isProfessional(db, req.user.user_id) ? await remindersFor(db, itemIds, itemIds) : [], // last chance: "Did you also need ...?"
     projects: await loadProjects(req.contractorId, Number(body.proj_id)),
     note: body.note ?? '',
     noteMax: NOTE_MAX,

@@ -130,6 +130,7 @@ html { scrollbar-gutter: stable; }
 .badge-new { background-color: #ffffff; color: var(--pf-black); border: 1px dashed var(--pf-black); }
 
 /* ---------- Verified seller badge and the offer "Details" panel ---------- */
+.badge-pro { background-color: var(--pf-black); color: #ffffff; }
 .badge-verified { background-color: #ffffff; color: var(--pf-black); border: 1px solid var(--pf-black); }
 .offer-details { max-width: 26rem; }
 .offer-details summary { cursor: pointer; color: var(--pf-gray-700); }

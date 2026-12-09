@@ -78,7 +78,9 @@
 {{/if}}
 
 <h2 class="h5 mt-4">Ratings {{#if rating.count}}<span class="badge text-bg-dark">{{rating.count}}</span>{{/if}}</h2>
-{{#if ratings.length}}
+{{#unless showScorecard}}
+<p class="mb-0">{{> upgrade-note tool="The supplier scorecard (who rated, with comments)"}}</p>
+{{else}}{{#if ratings.length}}
 <div class="card shadow-sm">
   <ul class="list-group list-group-flush">
     {{#each ratings}}
@@ -95,4 +97,4 @@
 <p class="small text-muted mt-2">The {{ratings.length}} newest ratings. Buyers rate a seller after an order is delivered or returned.</p>
 {{else}}
 <p class="text-muted">No ratings yet. Buyers rate a seller after an order is delivered or returned.</p>
-{{/if}}
+{{/if}}{{/unless}}

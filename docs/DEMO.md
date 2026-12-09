@@ -8,8 +8,8 @@ window) so two people can be logged in at once.
 
 | Role | Username | Password |
 |---|---|---|
-| Contractor A | `central_hardware_03028108` | `changeme-03028108` |
-| Contractor B | `premier_construction_19549147` | `changeme-19549147` |
+| Contractor A (Professional plan) | `central_hardware_03028108` | `changeme-03028108` |
+| Contractor B (Starter plan) | `premier_construction_19549147` | `changeme-19549147` |
 | Material supplier | `superior_foundations_99_28001683` | `changeme-28001683` |
 | Rental partner | `atlas_foundations_51794209` | `changeme-51794209` |
 | Admin | `admin` | `admin1234` (do not change it before the demo) |
@@ -29,5 +29,6 @@ grader in the same week. The grader's owner has only one machine.
 | 6. Receipt scan | Contractor A | Project page > Documents: upload a receipt photo that shows an order number and a total, with OCR ticked. Show the found date and total, the automatic link to the order, then search for a word on the receipt | "The text is read on our own server, so it works without internet." |
 | 7. Finish | Contractor A, Admin | Confirm Received, rate the seller (stars). Admin: **Orders & commission** shows the platform's commission | "The platform earns 2% on materials and 10% on rentals once the seller accepts." |
 | 8. Forgot password (optional, 1 min) | Visitor, Admin | Login page > **Forgot password?**: type the username and email of a demo user. Admin > Manage > **Users**: the request is on top with its contact details; click **Reset password** and read out the temporary password. Log in as that user: the page asks for a new password first | "No email in this version, so the Admin plays that role: checks the person, then gives a temporary password that works for 24 hours." |
+| 9. Two plans (1 min) | Contractor A, Contractor B | Contractor A (Professional): open a product with a reminder (for example rebar) and a seller page: reminders and the written ratings show. Contractor B (Starter): the same pages show a small **Professional** hint instead. On B, **My account > Plan** > **Upgrade to Professional** (no payment): the reminders and ratings appear. Switch back to Starter afterwards | "Our income is a 2% fee on materials, 10% on rentals, and a subscription: Starter is free, Professional is $50 a month for OCR, reminders and the supplier scorecard. Here the upgrade is a demonstration without payment." |
 
 Tip for scene 6: a photo of a printed page with "Order No: <number>", "Date" and "Total" lines works well.
