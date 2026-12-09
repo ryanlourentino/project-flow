@@ -1,12 +1,15 @@
 <div id="sale-list">
-  <div class="d-flex flex-wrap gap-2 mb-3" hx-target="#sale-list" hx-swap="outerHTML">
+  <div class="d-flex flex-wrap gap-2 mb-3" hx-target="#sale-list" hx-swap="outerHTML" hx-include="#sale-search">
     {{#each filters}}
     <button type="button" class="btn btn-sm {{#if active}}btn-dark{{else}}btn-outline-dark{{/if}}"
-            hx-get="/sales?filter={{key}}" hx-push-url="true">{{label}} ({{count}})</button>
+            hx-get="/sales?filter={{key}}">{{label}} ({{count}})</button>
     {{/each}}
   </div>
+  {{!-- The current filter, sent along with the search and the page buttons. --}}
+  <input type="hidden" id="sale-filter" name="filter" value="{{filter}}">
 
-  {{#if orders.length}}
+  {{#if matchCount}}
+  <p class="text-muted small mb-2">Showing {{fromRow}}-{{toRow}} of {{matchCount}}{{#if q}} matching "<strong>{{q}}</strong>"{{/if}}</p>
   <div class="card shadow-sm">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
@@ -42,7 +45,8 @@
       </table>
     </div>
   </div>
+  {{> pager pager=pager url="/sales" target="#sale-list" include="#sale-search, #sale-filter"}}
   {{else}}
-  <p class="text-muted">No orders here yet.</p>
+  <p class="text-muted">No orders here{{#if q}} matching "<strong>{{q}}</strong>"{{else}} yet{{/if}}.</p>
   {{/if}}
 </div>

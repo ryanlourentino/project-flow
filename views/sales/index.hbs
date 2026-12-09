@@ -5,4 +5,12 @@
   email and phone are shown.
 </p>
 
+<div class="search-box mb-3">
+  {{> search-icon}}
+  <input id="sale-search" type="search" name="q" maxlength="100" class="form-control"
+         placeholder="Search by order number, buyer, project, address or product..."
+         hx-get="/sales" hx-trigger="input changed delay:300ms, search"
+         hx-target="#sale-list" hx-swap="outerHTML" hx-include="#sale-filter">
+</div>
+
 {{> sale-list}}

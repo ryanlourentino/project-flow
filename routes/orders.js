@@ -9,6 +9,7 @@ const {
 const { notify } = require('../lib/notify');
 const { checkRental } = require('../lib/availability');
 const { remindersFor } = require('../lib/reminders');
+const { pageNumber, buildPager, searchPattern } = require('../lib/pager');
 
 const router = express.Router();
 const NOTE_MAX = 500;
@@ -172,27 +173,90 @@ router.post('/', safe(async (req, res) => {
 
 // ---------- My orders ----------
 
-// READ: the Contractor's orders placed in the app (newest first).
-router.get('/', safe(async (req, res) => {
+// The filter buttons. The status lists are fixed pieces of SQL, never text from the request.
+const PAGE_SIZE = 10;
+const FILTERS = {
+  all: { label: 'All', statuses: null },
+  new: { label: 'Waiting for seller', statuses: ['Pending'] },
+  active: { label: 'In progress', statuses: ['Accepted', 'Dispatched', 'On site'] },
+  done: { label: 'Finished', statuses: ['Delivered', 'Returned'] },
+  stopped: { label: 'Declined / cancelled', statuses: ['Declined', 'Cancelled'] },
+};
+const inList = (statuses) => statuses.map((st) => `'${st}'`).join(', ');
+
+// READ: one page of the Contractor's orders placed in the app (newest first) for a filter and a search.
+// The search finds an order number ("33512" or "#33512"), a seller, a project or a product in the order.
+// Also the count for every filter button, and whether the Contractor has any order at all.
+async function loadMyOrders(contractorId, rawQuery, rawFilter, rawPage) {
+  const { q, like } = searchPattern(rawQuery);
+  const number = /^#?\d+$/.test(q) ? Number(q.replace('#', '')) : 0;
+  const filter = FILTERS[rawFilter] ? rawFilter : 'all';
+  const from = `FROM PurchaseOrders po
+       JOIN Users u ON u.user_id = po.seller_id
+       LEFT JOIN Projects p ON p.proj_id = po.proj_id
+      WHERE po.contractor_id = ? AND po.seller_id IS NOT NULL`;
+  const search = `(? = '' OR po.order_id = ? OR u.company_name LIKE ? OR p.proj_name LIKE ?
+        OR EXISTS (SELECT 1 FROM OrderItems oi JOIN Items i ON i.item_id = oi.item_id
+                    WHERE oi.order_id = po.order_id AND i.item_name LIKE ?))`;
+  const args = [contractorId, q, number, like, like, like];
+
+  // One query counts every filter at once (SUM of true/false = how many rows are true).
+  const countSql = Object.entries(FILTERS)
+    .map(([key, f]) => `SUM(${f.statuses ? `po.order_status IN (${inList(f.statuses)})` : 'TRUE'}) AS count_${key}`)
+    .join(', ');
+  const [[counts]] = await db.execute(`SELECT ${countSql} ${from} AND ${search}`, args);
+  const [[any]] = await db.execute(
+    'SELECT COUNT(*) AS n FROM PurchaseOrders WHERE contractor_id = ? AND seller_id IS NOT NULL', [contractorId]);
+
+  const matches = Number(counts[`count_${filter}`] || 0);
+  const totalPages = Math.max(1, Math.ceil(matches / PAGE_SIZE));
+  const page = pageNumber(rawPage, totalPages);
+  const offset = (page - 1) * PAGE_SIZE;
+  const statusWhere = FILTERS[filter].statuses ? `po.order_status IN (${inList(FILTERS[filter].statuses)})` : 'TRUE';
+
   const [orders] = await db.execute(
     `SELECT po.order_id, po.ordered_at, po.order_status, po.total_value, po.delivery_address,
             u.user_id AS seller_id, u.company_name AS seller_name, u.account_type AS seller_type, p.proj_name,
             (SELECT COUNT(*) FROM OrderItems oi WHERE oi.order_id = po.order_id) AS line_count
-       FROM PurchaseOrders po
-       JOIN Users u ON u.user_id = po.seller_id
-       LEFT JOIN Projects p ON p.proj_id = po.proj_id
-      WHERE po.contractor_id = ? AND po.seller_id IS NOT NULL
-      ORDER BY po.ordered_at DESC, po.order_id DESC`,
-    [req.contractorId]
+       ${from} AND ${search} AND ${statusWhere}
+      ORDER BY po.ordered_at DESC, po.order_id DESC
+      LIMIT ${PAGE_SIZE} OFFSET ${offset}`,
+    args
   );
+  return {
+    q,
+    filter,
+    page,
+    hasAny: Number(any.n) > 0,
+    matchCount: matches,
+    fromRow: offset + 1,
+    toRow: offset + orders.length,
+    pager: buildPager(page, totalPages),
+    filters: Object.entries(FILTERS).map(([key, f]) => ({
+      key, label: f.label, count: Number(counts[`count_${key}`] || 0), active: key === filter,
+    })),
+    orders: orders.map((o) => ({ ...o, isRental: o.seller_type === 'Rental' })),
+  };
+}
+
+// READ: My orders (full page).
+router.get('/', safe(async (req, res) => {
   const placed = Number.parseInt(req.query.placed, 10);
   res.render('orders/index', {
     title: 'My orders',
-    orders: orders.map((o) => ({ ...o, isRental: o.seller_type === 'Rental' })),
+    ...(await loadMyOrders(req.contractorId, '', req.query.filter, 1)),
     cartCount: await countCart(db, req.user.user_id),
     message: placed > 0
       ? `${placed === 1 ? 'Your order was' : `${placed} orders were`} sent. The ${placed === 1 ? 'seller' : 'sellers'} will accept or decline each product.`
       : null,
+  });
+}));
+
+// READ: search, filter buttons and pages: only the results part.
+router.get('/results', safe(async (req, res) => {
+  if (!req.get('HX-Request')) return res.redirect('/orders');
+  res.render('partials/order-results', {
+    layout: false, ...(await loadMyOrders(req.contractorId, req.query.q, req.query.filter, req.query.page)),
   });
 }));
 
