@@ -8,6 +8,7 @@ const {
 } = require('../lib/orders');
 const { notify } = require('../lib/notify');
 const { checkRental } = require('../lib/availability');
+const { pageNumber, buildPager, searchPattern } = require('../lib/pager');
 
 const router = express.Router();
 const REASON_MAX = 255;
@@ -23,33 +24,60 @@ const FILTERS = {
   done: 'Done',
   all: 'All',
 };
+const PAGE_SIZE = 10;
+const inList = (statuses) => statuses.map((st) => `'${st}'`).join(', '); // fixed lists from lib/orders.js, never from the request
 
-// READ: the seller's orders for one filter, with the count for every filter button.
-async function loadSales(sellerId, rawFilter) {
+// READ: one page of the seller's orders for one filter and a search, with the count for every filter button.
+// The search finds an order number ("33512" or "#33512"), a buyer, a project, a delivery address or a product in the order.
+async function loadSales(sellerId, rawFilter, rawQuery = '', rawPage = 1) {
+  const { q, like } = searchPattern(rawQuery);
+  const number = /^#?\d+$/.test(q) ? Number(q.replace('#', '')) : 0;
+  const from = `FROM PurchaseOrders po
+       JOIN Contractors c ON c.contractor_id = po.contractor_id
+       JOIN Users u ON u.user_id = c.user_id
+       LEFT JOIN Projects p ON p.proj_id = po.proj_id
+      WHERE po.seller_id = ?`;
+  const search = `(? = '' OR po.order_id = ? OR u.company_name LIKE ? OR p.proj_name LIKE ? OR po.delivery_address LIKE ?
+        OR EXISTS (SELECT 1 FROM OrderItems oi JOIN Items i ON i.item_id = oi.item_id
+                    WHERE oi.order_id = po.order_id AND i.item_name LIKE ?))`;
+  const args = [sellerId, q, number, like, like, like, like];
+  const where = {
+    new: `po.order_status IN (${inList(STATUS_GROUPS.new)})`,
+    active: `po.order_status IN (${inList(STATUS_GROUPS.active)})`,
+    done: `po.order_status IN (${inList(STATUS_GROUPS.done)})`,
+    all: 'TRUE',
+  };
+
+  // One query counts every filter at once (SUM of true/false = how many rows are true).
+  const [[counts]] = await db.execute(
+    `SELECT ${Object.keys(FILTERS).map((key) => `SUM(${where[key]}) AS count_${key}`).join(', ')} ${from} AND ${search}`, args);
+  const count = (key) => Number(counts[`count_${key}`] || 0);
+
+  // Without a choice: the new orders if there are any, otherwise everything.
+  let filter = FILTERS[rawFilter] ? rawFilter : null;
+  if (!filter) filter = count('new') > 0 ? 'new' : 'all';
+
+  const matches = count(filter);
+  const totalPages = Math.max(1, Math.ceil(matches / PAGE_SIZE));
+  const page = pageNumber(rawPage, totalPages);
+  const offset = (page - 1) * PAGE_SIZE;
   const [rows] = await db.execute(
     `SELECT po.order_id, po.ordered_at, po.order_status, po.total_value, po.delivery_address,
             u.company_name AS buyer_name, p.proj_name,
             (SELECT COUNT(*) FROM OrderItems oi WHERE oi.order_id = po.order_id) AS line_count
-       FROM PurchaseOrders po
-       JOIN Contractors c ON c.contractor_id = po.contractor_id
-       JOIN Users u ON u.user_id = c.user_id
-       LEFT JOIN Projects p ON p.proj_id = po.proj_id
-      WHERE po.seller_id = ?
-      ORDER BY po.ordered_at DESC, po.order_id DESC`,
-    [sellerId]
-  );
-  const groupOf = (status) => Object.keys(STATUS_GROUPS).find((g) => STATUS_GROUPS[g].includes(status));
-  const counts = { new: 0, active: 0, done: 0, all: rows.length };
-  for (const r of rows) counts[groupOf(r.order_status)] += 1;
-  // Without a choice: the new orders if there are any, otherwise everything.
-  let filter = FILTERS[rawFilter] ? rawFilter : null;
-  if (!filter) filter = counts.new > 0 ? 'new' : 'all';
+       ${from} AND ${search} AND ${where[filter]}
+      ORDER BY po.ordered_at DESC, po.order_id DESC
+      LIMIT ${PAGE_SIZE} OFFSET ${offset}`, args);
   return {
+    q,
     filter,
-    filters: Object.entries(FILTERS).map(([key, label]) => ({ key, label, count: counts[key], active: key === filter })),
-    orders: rows
-      .filter((r) => filter === 'all' || groupOf(r.order_status) === filter)
-      .map((r) => ({ ...r, isNew: r.order_status === 'Pending' })),
+    page,
+    matchCount: matches,
+    fromRow: offset + 1,
+    toRow: offset + rows.length,
+    pager: buildPager(page, totalPages),
+    filters: Object.entries(FILTERS).map(([key, label]) => ({ key, label, count: count(key), active: key === filter })),
+    orders: rows.map((r) => ({ ...r, isNew: r.order_status === 'Pending' })),
   };
 }
 
@@ -141,7 +169,7 @@ const safe = (handler) => async (req, res) => {
 
 // The list (full page) and the filter buttons (HTMX: only the list part).
 router.get('/', safe(async (req, res) => {
-  const data = await loadSales(req.user.user_id, req.query.filter);
+  const data = await loadSales(req.user.user_id, req.query.filter, req.get('HX-Request') ? req.query.q : '', req.query.page);
   if (req.get('HX-Request')) return res.render('partials/sale-list', { layout: false, ...data });
   res.render('sales/index', { title: 'Orders', ...data });
 }));
