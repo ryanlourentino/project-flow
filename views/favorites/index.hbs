@@ -1,0 +1,21 @@
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/sellers">Sellers</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Favorites</li>
+  </ol>
+</nav>
+
+<div class="eyebrow">Buyer</div>
+<h1 class="mb-1">Favorite sellers</h1>
+<p class="text-muted">The suppliers and rental partners you like to buy from, with your own notes. Only you see this list.
+  Add a seller with <strong>Save to favorites</strong> on the seller's page.</p>
+
+<div class="search-box mb-3">
+  {{> search-icon}}
+  <input id="favorite-search" type="search" name="q" maxlength="100" class="form-control"
+         placeholder="Search by company, city or note..."
+         hx-get="/favorites/list" hx-trigger="input changed delay:300ms, search"
+         hx-target="#favorite-list" hx-swap="outerHTML">
+</div>
+
+{{> favorite-list}}

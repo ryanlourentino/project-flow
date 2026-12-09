@@ -1,0 +1,79 @@
+{{!-- The list of favorite sellers (HTMX swaps the whole #favorite-list). The search box (#favorite-search) is sent
+      with every button, so the list keeps its search after Save or Remove. --}}
+<div id="favorite-list">
+  {{#if error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/if}}
+  {{#if message}}<div class="alert alert-success" role="status">{{message}}</div>{{/if}}
+
+  {{#if favorites.length}}
+  <p class="text-muted small mb-2">{{#if q}}{{favorites.length}} of {{total}} matching "<strong>{{q}}</strong>"{{else}}{{plural total "seller" "sellers"}} saved{{/if}}</p>
+  <div class="card shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" hx-target="#favorite-list" hx-swap="outerHTML" hx-include="#favorite-search">
+        <thead class="table-light">
+          <tr class="small text-uppercase text-nowrap">
+            <th class="ps-3">Seller</th>
+            <th>Location</th>
+            <th>Rating</th>
+            <th class="text-end">On sale</th>
+            <th>Your note</th>
+            <th class="pe-3 text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each favorites}}
+          {{#if editing}}
+          <tr class="table-primary">
+            <td class="ps-3 fw-medium">{{company_name}}</td>
+            <td colspan="5" class="pe-3">
+              <form hx-put="/favorites/{{favorite_id}}" class="d-flex gap-2 align-items-center py-1">
+                <label for="edit-note" class="visually-hidden">Your note on {{company_name}}</label>
+                <input id="edit-note" type="text" name="note" value="{{editNote}}" maxlength="{{@root.noteMax}}" autofocus
+                       class="form-control form-control-sm" placeholder="e.g. Fast delivery, ask for the site discount">
+                <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/favorites/list">Cancel</button>
+              </form>
+            </td>
+          </tr>
+          {{else}}
+          <tr class="row-link{{#if isRejected}} text-muted{{/if}}">
+            <td class="ps-3">
+              <a href="/sellers/{{user_id}}" class="fw-medium stretched-link">{{company_name}}</a>
+              <div class="small">
+                {{#if isRental}}<span class="badge rounded-pill badge-rental fw-normal">Rental partner</span>
+                {{else}}<span class="badge rounded-pill text-bg-light border fw-normal">Supplier</span>{{/if}}
+                {{#if isVerified}}<span class="badge rounded-pill badge-verified fw-normal">&#10003; Verified</span>{{/if}}
+                {{#if isRejected}}<span class="badge rounded-pill badge-waiting fw-normal">Not available</span>{{/if}}
+              </div>
+            </td>
+            <td class="small">{{#if location}}{{location}}{{else}}<span class="text-muted">-</span>{{/if}}</td>
+            <td class="small text-nowrap">
+              {{#if rating_count}}<span class="rating-stars" title="Average {{rating_avg}} of 5">{{stars rating_avg}}</span>
+              {{rating_avg}} <span class="text-muted">({{rating_count}})</span>
+              {{else}}<span class="text-muted">No ratings yet</span>{{/if}}
+            </td>
+            <td class="text-end">{{products_on_sale}}</td>
+            <td class="small">
+              {{#if note}}{{note}}{{else}}<span class="text-muted">-</span>{{/if}}
+              <div class="text-muted">Saved {{date added_at}}</div>
+            </td>
+            <td class="pe-3 text-end text-nowrap">
+              <button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/favorites/{{favorite_id}}/edit">Edit note</button>
+              <button type="button" class="btn btn-sm btn-outline-danger" hx-delete="/favorites/{{favorite_id}}"
+                      hx-confirm="Remove {{company_name}} from your favorites?">Remove</button>
+            </td>
+          </tr>
+          {{/if}}
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {{else}}
+  {{#if q}}
+  <p class="text-muted">No favorite matches "<strong>{{q}}</strong>".</p>
+  {{else}}
+  <p class="text-muted">You have no favorite sellers yet. Open a seller on the <a href="/sellers">Sellers</a> page and click
+    <strong>Save to favorites</strong>.</p>
+  {{/if}}
+  {{/if}}
+</div>

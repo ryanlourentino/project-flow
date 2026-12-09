@@ -13,6 +13,8 @@
   {{#if seller.about}}<span class="text-muted ms-1">{{seller.about}}</span>{{/if}}
 </p>
 
+{{#if favoriteBox}}{{#unless seller.isRejected}}{{> favorite-box favoriteBox}}{{/unless}}{{/if}}
+
 <div class="row g-3 mb-4">
   <div class="col-md-8">
     <div class="card shadow-sm h-100">

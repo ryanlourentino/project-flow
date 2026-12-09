@@ -4,6 +4,7 @@ const express = require('express');
 const db = require('../db');
 const { locationOf, isVerified } = require('../lib/sellers');
 const { pageNumber, buildPager, searchPattern } = require('../lib/pager');
+const { NOTE_MAX, contractorIdOf, findFavorite } = require('../lib/favorites');
 
 const router = express.Router();
 const PAGE_SIZE = 10;
@@ -134,6 +135,14 @@ router.get('/:id(\\d+)', async (req, res, next) => {
       [seller.user_id]
     );
 
+    // A Contractor sees the "Save to favorites" box (views/partials/favorite-box.hbs, routes/favorites.js).
+    let favoriteBox = null;
+    if (res.locals.isBuyer) {
+      const contractorId = await contractorIdOf(req.user);
+      const favorite = contractorId ? await findFavorite(contractorId, { sellerId: seller.user_id }) : null;
+      favoriteBox = { sellerId: seller.user_id, favorite: favorite || null, noteMax: NOTE_MAX };
+    }
+
     const onSaleCount = offers.filter((o) => o.stock > 0).length;
     const categoryCount = new Set(offers.map((o) => o.category_name)).size;
     res.render('sellers/show', {
@@ -154,6 +163,7 @@ router.get('/:id(\\d+)', async (req, res, next) => {
       // The supplier scorecard (written ratings) is a Professional tool for buyers; sellers and the Admin always see it.
       showScorecard: !res.locals.isBuyer || res.locals.isPro,
       ratings,
+      favoriteBox,
     });
   } catch (err) {
     next(err);
