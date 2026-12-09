@@ -55,7 +55,7 @@ Every page that changes data uses HTMX: the server sends back only the changed p
 | Homepage | Visitors (not logged in) | `/` | - | What Project Flow is, live numbers (products on sale, offers, verified suppliers, rental partners), who it is for, how it works, what you can buy (categories), about, contact with map link. Logged-in users go to their dashboard | - | - |
 | Sign up | Visitors | `/register` | New account: choose Contractor (with a role: procurement / project manager / logistic / site engineer), Material supplier (optional ISO certificate number) or Equipment rental partner; company, email, phone, address, username (checked while typing), password. Logged in at once, with a welcome notification. A new Supplier waits for the Admin's review (Manage > Suppliers > Waiting for review) before getting the Verified badge | - | - | - |
 | Dashboard | Everyone | `/dashboard` | - | Account details, 4 clickable tiles per account type (Contractor: open orders with what to do - confirm received, rate - cart, active projects, total bought; Supplier / Rental partner: new orders to answer, rating, on sale, verification or new products; Admin: suppliers and products to review, listings, commission earned). A tile turns black-edged when something waits for the user. Latest 5 orders (whole row opens the order), earlier purchases from the source data (Contractor), notifications | Mark notifications as read | - |
-| My account | Everyone | `/account` | - | Username and account type (fixed), company details; a Supplier sees its certificate status | Company name, email, phone, address; a Contractor's role; a Supplier's ISO certificate number until the Admin has decided; password (current password first, at least 8 characters, new one typed twice; a notification confirms it) | - |
+| My account | Everyone | `/account` | - | Username and account type (fixed), company details; a Supplier sees its certificate status; a Contractor sees its plan (Starter or Professional) | Company name, email, phone, address; a Contractor's role; a Supplier's ISO certificate number until the Admin has decided; password (current password first, at least 8 characters, new one typed twice; a notification confirms it) | - |
 | Forgot password | Visitors, Admin | `/forgot-password`, Manage > Users (`/admin/users`) | A user who cannot log in sends username + account email from the login page's "Forgot password?" link (same answer for every input, one open request per user, 10 per hour per address; no email is sent) | Admin: all accounts to look at (company, username, type, email, phone, address, role / verification), search, filters (All, Asked for help, per account type), the people who asked on top, a count on the tab | Admin: Reset password creates a random temporary password, shown once, valid 24 hours; the user must choose their own at the next login (nothing else opens before that); Dismiss closes a request. Admin accounts cannot be reset here | - |
 | Categories | Admin manages, everyone browses | `/categories`, `/categories/manage` | Add category | Cards with search, products per category | Rename, description | Only when the category has no products |
 | Sellers | Everyone logged in | `/sellers`, `/sellers/:id` | - | Directory of all Suppliers and Rental partners (rejected suppliers are left out): filter buttons with counts (All / Suppliers / Rental partners / Verified), search for company, city or product, sort (Best rated / Most products / Name A-Z), 10 per page, whole row opens the seller page with profile, rating and all products | - | - |
@@ -96,6 +96,22 @@ To find another account of a type:
 
 Its password is `changeme-` followed by its `source_company_id`.
 
+## Plans (the SaaS model of the proposal)
+
+Besides the 2% commission on materials and 10% on rentals, Contractors choose a plan (My account > Plan). There is no real
+payment in this version: the button switches the plan at once, to show both plans. In the demo data every second
+Contractor is on Professional; Contractor A (`central_hardware_03028108`) is **Professional** and Contractor B
+(`premier_construction_19549147`) is **Starter**.
+
+| | Starter ($0 / month) | Professional ($50 / month) |
+|---|---|---|
+| Compare sellers, order, rentals, delivery dates, star ratings | yes | yes |
+| Receipt OCR scanner (project documents) | typed text only | yes |
+| Reminders for products usually forgotten (product page, cart, checkout) | hint to upgrade | yes |
+| Supplier scorecard (who rated, with comments) | stars only | yes |
+
+Sellers and the Admin always see everything that belongs to their role.
+
 ## Not in this version
 
 The site map below is the full plan. Built in this version: homepage, sign up and login for all roles, dashboards,
@@ -108,7 +124,7 @@ priority or not built):
 - Offline phone queue and sync, mobile app scanner (OCR works on photos uploaded on the website)
 - Express delivery with drivers and truck tracking
 - AI reminders, AI predictive procurement, BIM upload, low-resource alerts
-- SaaS plans, real payments, and safer password hashing (demo passwords use SHA-256)
+- Real payments for the plans (the switch on My account is a demonstration) and safer password hashing (demo passwords use SHA-256)
 
 ## Priority Legend
 

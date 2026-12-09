@@ -38,11 +38,15 @@
           <button type="submit" class="btn btn-primary w-100">Upload</button>
         </div>
         <div class="col-12">
+          {{#if isPro}}
           <div class="form-check">
             <input class="form-check-input" type="checkbox" name="ocr" id="doc-ocr" checked>
             <label class="form-check-label small" for="doc-ocr">Read the text on the picture (OCR): finds the date, the total and the order number, and makes the receipt searchable.
               Done on our server, no internet needed.</label>
           </div>
+          {{else}}
+          {{> upgrade-note tool="Reading receipts automatically (OCR)"}}
+          {{/if}}
           <span id="ocr-wait" class="htmx-indicator small text-muted">Reading the receipt, a few seconds...</span>
         </div>
       </form>

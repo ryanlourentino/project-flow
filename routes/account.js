@@ -24,8 +24,10 @@ const clean = (value, max) => String(value ?? '').trim().slice(0, max);
 async function extras(user) {
   const data = {};
   if (user.account_type === 'Contractor') {
-    const [rows] = await db.execute('SELECT role FROM Contractors WHERE user_id = ?', [user.user_id]);
+    const [rows] = await db.execute('SELECT role, plan, plan_since FROM Contractors WHERE user_id = ?', [user.user_id]);
     data.role = rows[0] ? rows[0].role : null;
+    data.plan = rows[0] ? rows[0].plan : 'Starter';
+    data.planSince = rows[0] ? rows[0].plan_since : null;
   } else if (user.account_type === 'Supplier') {
     const [rows] = await db.execute(
       'SELECT iso_certification, verification_status, review_note FROM Suppliers WHERE user_id = ?', [user.user_id]);
@@ -62,6 +64,13 @@ async function profileView(user, { values, errors = {}, message = '' } = {}) {
   };
 }
 
+// The plan card (Contractors only): Starter or Professional (SaaS model of the proposal).
+async function planView(user, message = '') {
+  if (user.account_type !== 'Contractor') return { show: false };
+  const more = await extras(user);
+  return { show: true, isPro: more.plan === 'Professional', since: more.planSince, message };
+}
+
 const safe = (handler) => async (req, res) => {
   try {
     await handler(req, res);
@@ -76,6 +85,7 @@ router.get('/', safe(async (req, res) => {
   res.render('account', {
     title: 'My account',
     profile: await profileView(req.user),
+    plan: await planView(req.user),
     password: {},
     passwordChanged: req.query.password === 'changed',
   });
@@ -136,6 +146,24 @@ router.put('/profile', safe(async (req, res) => {
     layout: false,
     ...(await profileView(fresh, { message: changed ? 'Your details were saved.' : 'Nothing changed.' })),
     oob: true,
+  });
+}));
+
+// UPDATE: plan. No real payment in this version: the switch is a demonstration of the two plans.
+router.put('/plan', safe(async (req, res) => {
+  if (!req.get('HX-Request')) return res.redirect('/account');
+  if (req.user.account_type !== 'Contractor') return res.send('');
+  const pro = req.body.plan === 'Professional';
+  if (req.body.plan !== 'Professional' && req.body.plan !== 'Starter') {
+    return res.render('partials/account-plan', { layout: false, ...(await planView(req.user, 'Please choose a plan.')) });
+  }
+  await db.execute('UPDATE Contractors SET plan = ?, plan_since = ? WHERE user_id = ?',
+    [pro ? 'Professional' : 'Starter', pro ? new Date() : null, req.user.user_id]);
+  await notify(db, req.user.user_id, pro
+    ? 'You are now on the Professional plan: receipt OCR, reminders and the supplier scorecard are unlocked.'
+    : 'You are now on the Starter plan.');
+  res.render('partials/account-plan', {
+    layout: false, ...(await planView(req.user, pro ? 'You are now on the Professional plan.' : 'You are now on the Starter plan.')),
   });
 }));
 

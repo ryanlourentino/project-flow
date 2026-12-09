@@ -137,7 +137,7 @@ router.get('/:id(\\d+)', async (req, res, next) => {
       allCount: rows.length,
       verifiedCount: rows.filter(isVerified).length,
       // Buyers see the products usually needed with this one (auxiliary material reminders).
-      reminders: res.locals.isBuyer ? await remindersFor(db, [item.item_id]) : [],
+      reminders: res.locals.isBuyer && res.locals.isPro ? await remindersFor(db, [item.item_id]) : [],
     });
   } catch (err) {
     next(err);

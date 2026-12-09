@@ -211,7 +211,7 @@ async function projectData(req, project, form = {}, edit = {}, view = {}) {
         ocr_text: undefined, // the long text is sent to the page only for the document being edited
         size: sizeText(d.file_size),
         isImage: d.mime_type.startsWith('image/'),
-        canRead: canRead(d.mime_type),
+        canRead: canRead(d.mime_type) && req.res.locals.isPro, // reading receipts is a Professional tool
         hasText: Boolean(d.ocr_text),
         facts: d.ocr_text ? factsForList(d.ocr_text) : null,
         foundInText: Boolean(q && d.ocr_text && d.ocr_text.toLowerCase().includes(q.toLowerCase())
@@ -347,7 +347,7 @@ router.post('/:id(\\d+)/documents', receiveFile, safe(async (req, res) => {
       req.file.mimetype, req.file.size]
   );
   // A picture with the "read the text" box ticked is read now. If that does not work, the upload still counts.
-  if (req.body.ocr && canRead(req.file.mimetype)) {
+  if (req.body.ocr && canRead(req.file.mimetype) && res.locals.isPro) {
     const scan = await scanDocument(req, project, { doc_id: saved.insertId, doc_url: storedPath(req.file) }, !orderId);
     if (scan.error) return renderDocuments(req, res, project, { message: `"${title}" was uploaded.`, error: scan.error });
     return renderDocuments(req, res, project, { message: `"${title}" was uploaded. ${scan.summary}` });
@@ -403,6 +403,9 @@ router.post('/:id(\\d+)/documents/:docId(\\d+)/ocr', safe(async (req, res) => {
   if (!project) return res.send('<div class="alert alert-danger" role="alert">That project no longer exists.</div>');
   const doc = await findDocument(req, project.proj_id, Number(req.params.docId));
   if (!doc) return renderDocuments(req, res, project, { error: 'That document no longer exists.' });
+  if (!res.locals.isPro) {
+    return renderDocuments(req, res, project, { error: 'Reading receipts automatically is a Professional plan tool. You can still type the text yourself.' });
+  }
   if (!canRead(doc.mime_type)) {
     return renderDocuments(req, res, project, { error: 'Only pictures (JPG, PNG, WEBP) can be read. For a PDF you can type the text yourself.' });
   }

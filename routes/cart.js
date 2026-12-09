@@ -6,6 +6,7 @@ const { countCart, loadCartRows, groupCart } = require('../lib/cart');
 const { checkPeriod } = require('../lib/orders');
 const { checkRental } = require('../lib/availability');
 const { remindersFor } = require('../lib/reminders');
+const { isProfessional } = require('../lib/plans');
 
 const router = express.Router();
 const QUANTITY_MAX = 1000000;
@@ -15,7 +16,9 @@ const QUANTITY_MAX = 1000000;
 async function loadCart(buyerId) {
   const rows = await loadCartRows(db, buyerId);
   const itemIds = rows.map((r) => r.item_id);
-  return { ...groupCart(rows), reminders: await remindersFor(db, itemIds, itemIds) };
+  // Reminders are a Professional tool; Starter accounts see a hint instead.
+  const reminders = await isProfessional(db, buyerId) ? await remindersFor(db, itemIds, itemIds) : [];
+  return { ...groupCart(rows), reminders };
 }
 
 // Send the cart fragment and, out of band, the new number for the menu badge.

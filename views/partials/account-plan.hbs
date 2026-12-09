@@ -1,0 +1,45 @@
+{{!-- Plan card on My account (Contractors): Starter (free) or Professional. No real payment: a demonstration. --}}
+{{#if show}}
+<div id="plan" class="card shadow-sm mb-4">
+  <div class="card-header fw-semibold">Plan</div>
+  <div class="card-body">
+    {{#if message}}<div class="alert alert-success autohide" role="status">{{message}}</div>{{/if}}
+    <p class="mb-3">You are on the
+      {{#if isPro}}<span class="badge rounded-pill badge-pro">Professional</span>{{#if since}} since {{date since}}{{/if}}
+      {{else}}<span class="badge rounded-pill text-bg-light border">Starter</span>{{/if}} plan.</p>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="border rounded p-3 h-100">
+          <div class="fw-semibold">Starter <span class="text-muted fw-normal">$0 / month</span></div>
+          <ul class="small mb-0 ps-3 mt-2">
+            <li>Compare prices and sellers, order, rentals</li>
+            <li>Delivery scheduling, ratings (stars)</li>
+            <li>Project documents (typed text, no OCR)</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="border rounded p-3 h-100">
+          <div class="fw-semibold">Professional <span class="text-muted fw-normal">$50 / month</span></div>
+          <ul class="small mb-0 ps-3 mt-2">
+            <li>Everything in Starter</li>
+            <li>Receipt OCR scanner</li>
+            <li>Reminders for products usually forgotten</li>
+            <li>Supplier scorecard (who rated, with comments)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <form class="mt-3" hx-put="/account/plan" hx-target="#plan" hx-swap="outerHTML" hx-disabled-elt="find button">
+      {{#if isPro}}
+      <input type="hidden" name="plan" value="Starter">
+      <button type="submit" class="btn btn-outline-dark btn-sm">Switch to Starter</button>
+      {{else}}
+      <input type="hidden" name="plan" value="Professional">
+      <button type="submit" class="btn btn-dark btn-sm">Upgrade to Professional</button>
+      {{/if}}
+      <span class="small text-muted ms-2">Demonstration: no payment is taken in this version.</span>
+    </form>
+  </div>
+</div>
+{{/if}}

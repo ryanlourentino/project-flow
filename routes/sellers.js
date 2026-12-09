@@ -151,6 +151,8 @@ router.get('/:id(\\d+)', async (req, res, next) => {
       categoryCount,
       categoryLabel: categoryCount === 1 ? 'category' : 'categories',
       rating: { avg: rating.avg_stars, count: Number(rating.rating_count) },
+      // The supplier scorecard (written ratings) is a Professional tool for buyers; sellers and the Admin always see it.
+      showScorecard: !res.locals.isBuyer || res.locals.isPro,
       ratings,
     });
   } catch (err) {

@@ -1,6 +1,9 @@
 {{!-- Auxiliary material reminders (lib/reminders.js): products usually needed with the ones in view.
       Use: {{> reminders reminders=reminders heading="Don't forget" showTriggers=true}}
       Each suggested product is a whole clickable box that opens its offers. --}}
+{{#if isBuyer}}{{#unless isPro}}
+<div class="mb-3">{{> upgrade-note tool="Reminders for products usually forgotten"}}</div>
+{{/unless}}{{/if}}
 {{#if reminders.length}}
 <div class="card shadow-sm mb-3 reminder-card">
   <div class="card-header reminder-header">
