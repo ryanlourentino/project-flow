@@ -235,3 +235,7 @@ section[id] { scroll-margin-top: 5rem; }
 
 /* The one-time invitation code for a site engineer (Site team on a project page): big and easy to read aloud. */
 .invite-code { font-family: var(--bs-font-monospace); font-size: 1.75rem; font-weight: 600; letter-spacing: 0.15em; }
+
+/* The quantities read from a BIM model (project page): a compact table inside the model list. */
+.bim-quantities th, .bim-quantities td { padding-left: 0.5rem; padding-right: 0.5rem; }
+.bim-quantities th:first-child, .bim-quantities td:first-child { padding-left: 0; }

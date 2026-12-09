@@ -5,6 +5,7 @@
 //   POST   /site/projects/:id/documents                upload a document (OCR if the company is on Professional)
 //   GET    /site/projects/:id/documents/:docId/file    open a document
 //   DELETE /site/projects/:id/documents/:docId         delete a document they uploaded themselves
+//   GET    /site/projects/:id/bim/:modelId/file        download a BIM model (they see the models, they don't upload)
 //   POST   /site/join                                  join another project of the company with a new code
 const express = require('express');
 const db = require('../db');
@@ -15,6 +16,7 @@ const { canRead } = require('../lib/ocr');
 const { scanReceipt } = require('../lib/receipt-scan');
 const { engineerOf, companyIsPro, findEngineerProject, findInvite } = require('../lib/site-engineers');
 const { notify } = require('../lib/notify');
+const { loadModels, diskPath: modelPath } = require('../lib/bim');
 
 const router = express.Router();
 const TITLE_MAX = 150; // ProjectDocumentation.title is VARCHAR(150)
@@ -99,6 +101,7 @@ async function projectData(req, project, opts = {}) {
     typedTitle: form.title ?? '',
     titleMax: TITLE_MAX,
     maxMb: MAX_BYTES / 1024 / 1024,
+    bimModels: await loadModels(project.proj_id), // read only (the Contractor uploads them)
     message: opts.message,
     error: opts.error,
   };
@@ -199,6 +202,19 @@ router.delete('/projects/:id(\\d+)/documents/:docId(\\d+)', safe(async (req, res
   await db.execute('DELETE FROM ProjectDocumentation WHERE doc_id = ? AND uploaded_by = ?', [doc.doc_id, req.user.user_id]);
   await removeFile(diskPath(doc.doc_url));
   await renderDocuments(req, res, project, { message: `"${doc.title}" was deleted.` });
+}));
+
+// READ: download a BIM model of the project (always as an attachment, never shown in the browser).
+router.get('/projects/:id(\\d+)/bim/:modelId(\\d+)/file', safe(async (req, res) => {
+  const project = await findProject(req);
+  if (!project) return res.status(404).send('Model not found.');
+  const [rows] = await db.execute('SELECT file_url, file_name FROM BimModels WHERE model_id = ? AND proj_id = ?',
+    [Number(req.params.modelId), project.proj_id]);
+  if (!rows[0]) return res.status(404).send('Model not found.');
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.download(modelPath(rows[0].file_url), rows[0].file_name, { headers: { 'Content-Type': 'application/octet-stream' } }, (err) => {
+    if (err && !res.headersSent) res.status(404).send('The file is missing on the server.');
+  });
 }));
 
 // ---------- Join another project with a code (box on the dashboard) ----------

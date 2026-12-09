@@ -7,6 +7,7 @@ const {
 } = require('../lib/documents');
 const { canRead, findFacts, TEXT_MAX } = require('../lib/ocr');
 const { teamData } = require('../lib/project-team');
+const { bimData } = require('./bim');
 const { dollars, scanReceipt } = require('../lib/receipt-scan');
 
 const router = express.Router();
@@ -162,7 +163,7 @@ router.delete('/:id(\\d+)', safe(async (req, res) => {
     await db.execute('DELETE FROM Projects WHERE proj_id = ? AND contractor_id = ?', [project.proj_id, req.contractorId]);
   } catch (err) {
     if (err.code === 'ER_ROW_IS_REFERENCED_2') {
-      return renderList(req, res, { error: `Cannot delete "${project.proj_name}": it still has documents or orders.` });
+      return renderList(req, res, { error: `Cannot delete "${project.proj_name}": it still has documents, BIM models or orders.` });
     }
     throw err;
   }
@@ -299,6 +300,7 @@ router.get('/:id(\\d+)', safe(async (req, res) => {
     title: project.proj_name,
     ...(await projectData(req, project, { order_id: req.query.order })),
     team: await teamData(project), // the site team (views/partials/project-team.hbs, routes/project-team.js)
+    bim: await bimData(project, res.locals.isPro), // the BIM models (views/partials/project-bim.hbs, routes/bim.js)
   });
 }));
 
