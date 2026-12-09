@@ -6,6 +6,7 @@ const {
   DOC_TYPES, MAX_BYTES, receiveFile, looksLikeItsType, storedPath, diskPath, removeFile, sizeText,
 } = require('../lib/documents');
 const { readText, canRead, findFacts, TEXT_MAX } = require('../lib/ocr');
+const { teamData } = require('../lib/project-team');
 
 const router = express.Router();
 const NAME_MAX = 255;    // Projects.proj_name is VARCHAR(255)
@@ -319,7 +320,11 @@ async function cleanDocumentFields(req, project, body, fallbackTitle) {
 router.get('/:id(\\d+)', safe(async (req, res) => {
   const project = await findProject(req, Number(req.params.id));
   if (!project) return res.status(404).render('orders/missing', { title: 'Project not found', backLink: '/projects' });
-  res.render('projects/show', { title: project.proj_name, ...(await projectData(req, project, { order_id: req.query.order })) });
+  res.render('projects/show', {
+    title: project.proj_name,
+    ...(await projectData(req, project, { order_id: req.query.order })),
+    team: await teamData(project), // the site team (views/partials/project-team.hbs, routes/project-team.js)
+  });
 }));
 
 // CREATE: upload a document. receiveFile (multer) saves the file first; if anything is wrong afterwards,

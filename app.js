@@ -76,6 +76,7 @@ app.use('/listings', requireRole('Supplier', 'Rental'), require('./routes/listin
 app.use('/items', requireLogin, require('./routes/items'));
 app.use('/sellers', requireLogin, require('./routes/sellers'));
 app.use('/cart', requireRole('Contractor'), require('./routes/cart'));
+app.use('/projects/:projectId(\\d+)/team', requireRole('Contractor'), require('./routes/project-team')); // a project's site team
 app.use('/projects', requireRole('Contractor'), require('./routes/projects'));
 app.use('/orders', requireRole('Contractor'), require('./routes/orders'));
 app.use('/sales', requireRole('Supplier', 'Rental'), require('./routes/sales'));

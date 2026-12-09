@@ -1,0 +1,109 @@
+{{!-- The site team of one project: add form + list. HTMX swaps this whole part after add, save or remove.
+      Data: project, members, newName / newPhone / newEmail / newRoles (add form), nameMax / phoneMax / emailMax, message / error. --}}
+<section id="project-team" class="mb-4" hx-target="#project-team" hx-swap="outerHTML">
+  <h2 class="h5">Site team <span class="badge text-bg-dark">{{members.length}}</span></h2>
+  <p class="text-muted small mb-2">The people working on this project and how to reach them. Only you see this list.</p>
+  {{#if error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/if}}
+  {{#if message}}<div class="alert alert-success" role="status">{{message}}</div>{{/if}}
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-header bg-primary-subtle fw-semibold">Add a person</div>
+    <div class="card-body">
+      <form hx-post="/projects/{{project.proj_id}}/team" class="row g-3 align-items-end">
+        <div class="col-md-3">
+          <label for="member-name" class="form-label small fw-semibold">Name</label>
+          <input id="member-name" type="text" name="name" value="{{newName}}" maxlength="{{nameMax}}" required
+                 class="form-control" placeholder="e.g. Kevin Chen">
+        </div>
+        <div class="col-md-2">
+          <label for="member-role" class="form-label small fw-semibold">Job</label>
+          <select id="member-role" name="role" required class="form-select">
+            {{#each newRoles}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="member-phone" class="form-label small fw-semibold">Phone <span class="text-muted">(optional)</span></label>
+          <input id="member-phone" type="tel" name="phone" value="{{newPhone}}" maxlength="{{phoneMax}}"
+                 class="form-control" placeholder="(217) 555-0100">
+        </div>
+        <div class="col-md-3">
+          <label for="member-email" class="form-label small fw-semibold">Email <span class="text-muted">(optional)</span></label>
+          <input id="member-email" type="email" name="email" value="{{newEmail}}" maxlength="{{emailMax}}"
+                 class="form-control" placeholder="name@company.com">
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-primary w-100">Add person</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {{#if members.length}}
+  <div class="card shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr class="small text-uppercase text-nowrap">
+            <th class="ps-3">Name</th>
+            <th>Job</th>
+            <th>Phone</th>
+            <th>Email</th>
+            <th class="pe-3 text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each members}}
+          {{#if editing}}
+          <tr class="table-primary">
+            <td colspan="5" class="px-3">
+              <form hx-put="/projects/{{../project.proj_id}}/team/{{member_id}}" class="row g-2 align-items-end py-2">
+                <div class="col-md-3">
+                  <label for="edit-member-name" class="form-label small fw-semibold">Name</label>
+                  <input id="edit-member-name" type="text" name="name" value="{{editName}}" maxlength="{{../nameMax}}" required autofocus
+                         class="form-control form-control-sm">
+                </div>
+                <div class="col-md-2">
+                  <label for="edit-member-role" class="form-label small fw-semibold">Job</label>
+                  <select id="edit-member-role" name="role" required class="form-select form-select-sm">
+                    {{#each editRoles}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+                  </select>
+                </div>
+                <div class="col-md-2">
+                  <label for="edit-member-phone" class="form-label small fw-semibold">Phone</label>
+                  <input id="edit-member-phone" type="tel" name="phone" value="{{editPhone}}" maxlength="{{../phoneMax}}"
+                         class="form-control form-control-sm">
+                </div>
+                <div class="col-md-3">
+                  <label for="edit-member-email" class="form-label small fw-semibold">Email</label>
+                  <input id="edit-member-email" type="email" name="email" value="{{editEmail}}" maxlength="{{../emailMax}}"
+                         class="form-control form-control-sm">
+                </div>
+                <div class="col-md-2 text-nowrap">
+                  <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/projects/{{../project.proj_id}}/team">Cancel</button>
+                </div>
+              </form>
+            </td>
+          </tr>
+          {{else}}
+          <tr>
+            <td class="ps-3 fw-medium">{{member_name}}</td>
+            <td><span class="badge rounded-pill badge-status fw-normal">{{member_role}}</span></td>
+            <td class="text-nowrap">{{#if phone}}<a href="tel:{{phone}}">{{phone}}</a>{{else}}<span class="text-muted">-</span>{{/if}}</td>
+            <td>{{#if email}}<a href="mailto:{{email}}">{{email}}</a>{{else}}<span class="text-muted">-</span>{{/if}}</td>
+            <td class="pe-3 text-end text-nowrap">
+              <button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/projects/{{../project.proj_id}}/team/{{member_id}}/edit">Edit</button>
+              <button type="button" class="btn btn-sm btn-outline-danger" hx-delete="/projects/{{../project.proj_id}}/team/{{member_id}}"
+                      hx-confirm="Remove {{member_name}} from the team?">Remove</button>
+            </td>
+          </tr>
+          {{/if}}
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {{else}}
+  <p class="text-muted">Nobody on the team yet. Add the site engineer, the foreman and anyone a seller may need to call.</p>
+  {{/if}}
+</section>
