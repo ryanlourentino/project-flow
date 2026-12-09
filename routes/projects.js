@@ -5,8 +5,9 @@ const db = require('../db');
 const {
   DOC_TYPES, MAX_BYTES, receiveFile, looksLikeItsType, storedPath, diskPath, removeFile, sizeText,
 } = require('../lib/documents');
-const { readText, canRead, findFacts, TEXT_MAX } = require('../lib/ocr');
+const { canRead, findFacts, TEXT_MAX } = require('../lib/ocr');
 const { teamData } = require('../lib/project-team');
+const { dollars, scanReceipt } = require('../lib/receipt-scan');
 
 const router = express.Router();
 const NAME_MAX = 255;    // Projects.proj_name is VARCHAR(255)
@@ -188,8 +189,10 @@ async function projectData(req, project, form = {}, edit = {}, view = {}) {
   const [[{ doc_count: docCount }]] = await db.execute(
     'SELECT COUNT(*) AS doc_count FROM ProjectDocumentation WHERE proj_id = ?', [project.proj_id]);
   const [docs] = await db.execute(
-    `SELECT d.doc_id, d.doc_type, d.title, d.file_name, d.mime_type, d.file_size, d.order_id, d.uploaded_at, d.ocr_text
+    `SELECT d.doc_id, d.doc_type, d.title, d.file_name, d.mime_type, d.file_size, d.order_id, d.uploaded_at, d.ocr_text,
+            se.full_name AS uploader_name -- a site engineer's upload shows their name (NULL = the Contractor)
        FROM ProjectDocumentation d
+       LEFT JOIN SiteEngineers se ON se.user_id = d.uploaded_by
       WHERE d.proj_id = ?
         ${q ? 'AND (d.title LIKE ? OR d.file_name LIKE ? OR d.ocr_text LIKE ?)' : ''}
       ORDER BY d.uploaded_at DESC, d.doc_id DESC`,
@@ -257,9 +260,6 @@ async function renderDocuments(req, res, project, opts = {}) {
   });
 }
 
-// "$2,684.88" for a number of cents.
-const dollars = (cents) => `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
 // The short line under a document in the list: the date and total found in its text.
 function factsForList(text) {
   const { date, totalCents } = findFacts(text);
@@ -267,33 +267,8 @@ function factsForList(text) {
   return { date, total: totalCents === null ? null : dollars(totalCents) };
 }
 
-// Read the picture of a document with Tesseract and save the text. If linkOrder is true and the text names an order
-// of THIS project (for example "Order No: 33505"), the document is linked to that order.
-// Returns { summary } (a sentence for the page) or { error }.
-async function scanDocument(req, project, doc, linkOrder) {
-  const { text, error } = await readText(diskPath(doc.doc_url));
-  if (error) return { error };
-  if (!text) return { summary: 'No text was found on the picture.', empty: true };
-  const facts = findFacts(text);
-  let linked = null;
-  if (linkOrder && facts.orderIds.length > 0) {
-    const [own] = await db.execute(
-      `SELECT order_id FROM PurchaseOrders WHERE proj_id = ? AND contractor_id = ? AND order_id IN (${facts.orderIds.map(() => '?').join(', ')})`,
-      [project.proj_id, req.contractorId, ...facts.orderIds]
-    );
-    const ownIds = new Set(own.map((o) => o.order_id));
-    linked = facts.orderIds.find((id) => ownIds.has(id)) ?? null;
-  }
-  await db.execute(
-    'UPDATE ProjectDocumentation SET ocr_text = ?, ocr_at = NOW(), order_id = COALESCE(?, order_id) WHERE doc_id = ?',
-    [text, linked, doc.doc_id]
-  );
-  const found = [];
-  if (facts.date) found.push(`date ${facts.date}`);
-  if (facts.totalCents !== null) found.push(`total ${dollars(facts.totalCents)}`);
-  if (linked) found.push(`linked to order #${linked}`);
-  return { summary: found.length > 0 ? `Read the receipt: ${found.join(', ')}.` : 'The text was read (no date or total found).' };
-}
+// Read a picture with Tesseract and save its text (lib/receipt-scan.js, shared with the site engineer's page).
+const scanDocument = (req, project, doc, linkOrder) => scanReceipt(req.contractorId, project, doc, linkOrder);
 
 // Check the kind, title and order typed in the upload or edit form. Returns { values } or { error }.
 // fallbackTitle: used when the title is empty (the file name).

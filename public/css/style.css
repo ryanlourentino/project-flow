@@ -232,3 +232,6 @@ section[id] { scroll-margin-top: 5rem; }
 /* Company name in the menu: a link to My account */
 .account-link { color: inherit; text-decoration: none; }
 .account-link:hover, .account-link.active { text-decoration: underline; text-underline-offset: 4px; }
+
+/* The one-time invitation code for a site engineer (Site team on a project page): big and easy to read aloud. */
+.invite-code { font-family: var(--bs-font-monospace); font-size: 1.75rem; font-weight: 600; letter-spacing: 0.15em; }

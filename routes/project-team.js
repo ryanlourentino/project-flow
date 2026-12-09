@@ -3,10 +3,14 @@
 //   READ    the team on the project page           GET    /projects/:projectId (routes/projects.js), /projects/:projectId/team
 //   UPDATE  change a person                        PUT    /projects/:projectId/team/:memberId
 //   DELETE  remove a person                        DELETE /projects/:projectId/team/:memberId
+// Site engineer login: give a person a one-time code to sign up (POST .../:memberId/invite), or take the access
+// back (DELETE .../:memberId/login). See lib/site-engineers.js and routes/site-register.js.
 // app.js only lets Contractors in. Every query checks that the project belongs to the logged-in Contractor.
 const express = require('express');
 const db = require('../db');
 const { cleanMember, teamData } = require('../lib/project-team');
+const { INVITE_DAYS, newInviteCode, hashInviteCode } = require('../lib/site-engineers');
+const { notify } = require('../lib/notify');
 
 const router = express.Router({ mergeParams: true }); // mergeParams: read :projectId from the path in app.js
 
@@ -47,7 +51,7 @@ async function renderTeam(req, res, opts = {}) {
 // One person of THIS project (a person of another project gives "not found").
 async function findMember(req, memberId) {
   const [rows] = await db.execute(
-    'SELECT member_id, member_name FROM ProjectMembers WHERE member_id = ? AND proj_id = ?',
+    'SELECT member_id, member_name, user_id FROM ProjectMembers WHERE member_id = ? AND proj_id = ?',
     [memberId, req.project.proj_id]
   );
   return rows[0];
@@ -98,6 +102,44 @@ router.delete('/:memberId(\\d+)', safe(async (req, res) => {
   if (!found) return renderTeam(req, res, { error: 'That person is no longer on the team.' });
   await db.execute('DELETE FROM ProjectMembers WHERE member_id = ? AND proj_id = ?', [found.member_id, req.project.proj_id]);
   await renderTeam(req, res, { message: `${found.member_name} was removed from the team.` });
+}));
+
+// INVITE: a one-time code for this person's site engineer login. It is shown once (only its hash is saved) and works
+// for INVITE_DAYS days. A new code replaces the old one. Someone who already has a login can't be invited again.
+router.post('/:memberId(\\d+)/invite', safe(async (req, res) => {
+  const found = await findMember(req, Number(req.params.memberId));
+  if (!found) return renderTeam(req, res, { error: 'That person is no longer on the team.' });
+  if (found.user_id) return renderTeam(req, res, { error: `${found.member_name} can already log in.` });
+  let code;
+  for (let attempt = 0; !code; attempt += 1) {
+    const candidate = newInviteCode();
+    try {
+      await db.execute(
+        `UPDATE ProjectMembers SET invite_hash = ?, invite_expires = NOW() + INTERVAL ${INVITE_DAYS} DAY
+          WHERE member_id = ? AND proj_id = ?`,
+        [hashInviteCode(candidate), found.member_id, req.project.proj_id]);
+      code = candidate;
+    } catch (err) {
+      if (err.code !== 'ER_DUP_ENTRY' || attempt >= 2) throw err; // the same code exists already (very rare): try another
+    }
+  }
+  const [[{ expires }]] = await db.execute('SELECT invite_expires AS expires FROM ProjectMembers WHERE member_id = ?', [found.member_id]);
+  await renderTeam(req, res, { invite: { name: found.member_name, code, expires } });
+}));
+
+// TAKE BACK: the person can no longer open this project (and an open code stops working). Their login stays,
+// so they keep the other projects they are on.
+router.delete('/:memberId(\\d+)/login', safe(async (req, res) => {
+  const found = await findMember(req, Number(req.params.memberId));
+  if (!found) return renderTeam(req, res, { error: 'That person is no longer on the team.' });
+  await db.execute(
+    'UPDATE ProjectMembers SET user_id = NULL, invite_hash = NULL, invite_expires = NULL WHERE member_id = ? AND proj_id = ?',
+    [found.member_id, req.project.proj_id]);
+  if (found.user_id) {
+    await notify(db, found.user_id, `You can no longer open the project "${req.project.proj_name}".`);
+    return renderTeam(req, res, { message: `${found.member_name} can no longer open this project.` });
+  }
+  await renderTeam(req, res, { message: `The code for ${found.member_name} was cancelled.` });
 }));
 
 module.exports = router;

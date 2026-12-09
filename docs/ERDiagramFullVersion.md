@@ -13,7 +13,7 @@ erDiagram
         string phone "MVP - Phone Number"
         string address "MVP - Company Address"
         string description "MVP - Company Description (About)"
-        string account_type "MVP - Contractor/Supplier/Rental/Admin"
+        string account_type "MVP - Contractor/Supplier/Rental/Admin/SiteEngineer"
     }
 
     %% ==========================================
@@ -36,6 +36,14 @@ erDiagram
     EquipmentRentals {
         int rental_partner_id PK "MVP - Rental Partner ID"
         int user_id FK "Links to Users"
+    }
+
+    SiteEngineers {
+        int site_engineer_id PK "MVP - Site Engineer ID"
+        int user_id FK "Links to Users (the login)"
+        int contractor_id FK "MVP - Works For (the Contractor's company)"
+        string full_name "MVP - Person's Name"
+        datetime created_at "MVP - Signed Up On"
     }
 
     Couriers {
@@ -112,11 +120,14 @@ erDiagram
     ProjectMembers {
         int member_id PK "MVP - Unique ID"
         int proj_id FK "MVP - Works on Project"
+        int user_id FK "MVP - Site Engineer Login (NULL = no login)"
         string member_name "MVP - Person's Name"
         string member_role "MVP - Project manager/Site engineer/Foreman/Safety officer/Procurement/Other"
         string phone "MVP - Phone (optional)"
         string email "MVP - Email (optional)"
         datetime added_at "MVP - Added On"
+        string invite_hash "MVP - SHA-256 of the One-Time Invitation Code"
+        datetime invite_expires "MVP - Code Works Until (7 days)"
     }
 
     ProjectDocumentation {
@@ -130,6 +141,7 @@ erDiagram
         string mime_type "MVP - PDF/JPG/PNG/WEBP"
         int file_size "MVP - Size in Bytes"
         datetime uploaded_at "MVP - Uploaded On"
+        int uploaded_by FK "MVP - Uploaded By (a Site Engineer; NULL = the Contractor)"
     }
 
     MasterSchedules {
@@ -251,6 +263,10 @@ erDiagram
     
     Projects ||--o{ ProjectDocumentation : "stores OCR/QA docs (MVP)"
     Projects ||--o{ ProjectMembers : "has site team (MVP)"
+    Users ||--o| SiteEngineers : "is a"
+    Contractors ||--o{ SiteEngineers : "employs (MVP)"
+    Users |o--o{ ProjectMembers : "logs in as (MVP)"
+    Users |o--o{ ProjectDocumentation : "uploads (MVP)"
     PurchaseOrders |o--o{ ProjectDocumentation : "has receipts (MVP)"
     Projects ||--o| MasterSchedules : "tracked by (ADV)"
     Projects ||--o{ PurchaseOrders : "requires (MVP)"

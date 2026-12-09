@@ -1,0 +1,90 @@
+{{!-- Documents of a project, for a site engineer (routes/site.js): upload form + list. HTMX swaps this whole part.
+      A site engineer can open every document and delete only their own uploads. --}}
+<section id="site-documents" hx-target="#site-documents" hx-swap="outerHTML">
+  <h2 class="h5">Documents</h2>
+  {{#if error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/if}}
+  {{#if message}}<div class="alert alert-success" role="status">{{message}}</div>{{/if}}
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-header bg-primary-subtle fw-semibold">Upload a receipt or site photo</div>
+    <div class="card-body">
+      <form hx-post="/site/projects/{{project.proj_id}}/documents" hx-encoding="multipart/form-data" hx-indicator="#site-ocr-wait"
+            hx-disabled-elt="find button[type=submit]" class="row g-3 align-items-end">
+        <div class="col-md-3">
+          <label for="site-doc-type" class="form-label small fw-semibold">Kind</label>
+          <select id="site-doc-type" name="doc_type" class="form-select">
+            {{#each docTypeOptions}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label for="site-doc-title" class="form-label small fw-semibold">Title</label>
+          <input id="site-doc-title" type="text" name="title" value="{{typedTitle}}" maxlength="{{titleMax}}" class="form-control"
+                 placeholder="e.g. Delivery note rebar, 12 Dec">
+        </div>
+        <div class="col-md-5">
+          <label for="site-doc-order" class="form-label small fw-semibold">For order (optional)</label>
+          <select id="site-doc-order" name="order_id" class="form-select">
+            <option value="">No order</option>
+            {{#each orderOptions}}<option value="{{order_id}}" {{#if selected}}selected{{/if}}>#{{order_id}} &middot; {{seller_name}} &middot; {{order_status}}</option>{{/each}}
+          </select>
+        </div>
+        <div class="col-md-9">
+          <label for="site-doc-file" class="form-label small fw-semibold">File or photo</label>
+          {{!-- On a phone, the browser offers the camera or the photo library for this field. --}}
+          <input id="site-doc-file" type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+                 class="form-control">
+          <div class="form-text">PDF or a photo (JPG, PNG, WEBP), at most {{maxMb}} MB. Without a title, the file name is used.</div>
+        </div>
+        <div class="col-md-3">
+          <button type="submit" class="btn btn-primary w-100">Upload</button>
+        </div>
+        <div class="col-12">
+          {{#if isPro}}
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="ocr" id="site-doc-ocr" checked>
+            <label class="form-check-label small" for="site-doc-ocr">Read the text on the picture (OCR): finds the date, the total and the order number.</label>
+          </div>
+          {{else}}
+          <div class="small text-muted">Reading receipts automatically (OCR) is part of your company's Professional plan.</div>
+          {{/if}}
+          <span id="site-ocr-wait" class="htmx-indicator small text-muted">Uploading and reading, a few seconds...</span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {{#if documents.length}}
+  <div class="card shadow-sm mb-4">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr class="small text-uppercase text-nowrap">
+            <th class="ps-3">Document</th><th>Kind</th><th>Order</th><th>Uploaded</th><th class="pe-3 text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each documents}}
+          <tr class="row-link">
+            <td class="ps-3">
+              <a href="/site/projects/{{../project.proj_id}}/documents/{{doc_id}}/file" target="_blank" rel="noopener" class="fw-medium stretched-link">{{title}}</a>
+              <div class="small text-muted">{{#if isImage}}Photo{{else}}PDF{{/if}} &middot; {{file_name}} &middot; {{size}}{{#if has_text}} &middot; text read{{/if}}</div>
+            </td>
+            <td><span class="badge rounded-pill badge-status fw-normal">{{doc_type}}</span></td>
+            <td>{{#if order_id}}#{{order_id}}{{else}}<span class="text-muted">-</span>{{/if}}</td>
+            <td class="small text-nowrap">{{date uploaded_at}}
+              <div class="text-muted">{{#if isMine}}by you{{else if uploader_name}}by {{uploader_name}}{{else}}by the office{{/if}}</div></td>
+            <td class="pe-3 text-end text-nowrap">
+              <a href="/site/projects/{{../project.proj_id}}/documents/{{doc_id}}/file" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">Open</a>
+              {{#if isMine}}<button type="button" class="btn btn-sm btn-outline-danger" hx-delete="/site/projects/{{../project.proj_id}}/documents/{{doc_id}}"
+                      hx-confirm="Delete &quot;{{title}}&quot;? The file is removed.">Delete</button>{{/if}}
+            </td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {{else}}
+  <p class="text-muted">No documents yet. Upload delivery receipts and site photos here.</p>
+  {{/if}}
+</section>

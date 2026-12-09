@@ -15,7 +15,7 @@
         <h2 class="footer-heading">Marketplace</h2>
         <ul class="list-unstyled small mb-0">
           {{#if user}}
-          <li><a href="/categories">Categories</a></li>
+          {{#unless isEngineer}}<li><a href="/categories">Categories</a></li>{{/unless}}
           {{#if isSeller}}<li><a href="/listings">My Products</a></li>{{/if}}
           {{#if isBuyer}}<li><a href="/projects">Projects</a></li>{{/if}}
           {{#if isBuyer}}<li><a href="/cart">Cart</a></li>{{/if}}

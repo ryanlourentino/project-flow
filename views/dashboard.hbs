@@ -1,8 +1,8 @@
 <div class="eyebrow">Dashboard</div>
-<h1 class="mb-1">Welcome, {{user.company_name}}</h1>
+<h1 class="mb-1">Welcome, {{#if personName}}{{personName}}{{else}}{{user.company_name}}{{/if}}</h1>
 <p class="text-muted mb-4">
-  <span class="badge rounded-pill text-bg-light border fw-normal">{{user.account_type}}</span>
-  Logged in as {{user.username}}
+  <span class="badge rounded-pill text-bg-light border fw-normal">{{accountType user.account_type}}</span>
+  Logged in as {{user.username}}{{#if personName}} &middot; {{user.company_name}}{{/if}}
 </p>
 
 {{#if welcome}}
@@ -36,6 +36,39 @@
   {{/each}}
 </div>
 
+{{!-- Site engineer: the projects they are on, and a box to join another one with a code. --}}
+{{#if isEngineer}}
+<h2 class="h5">Your projects</h2>
+{{#if siteProjects.length}}
+<div class="card shadow-sm mb-3">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr class="small text-uppercase text-nowrap">
+          <th class="ps-3">Project</th><th>Your job</th><th>Phase</th><th>On the way</th><th class="pe-3 text-end">Documents</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each siteProjects}}
+        <tr class="row-link">
+          <td class="ps-3"><a href="/site/projects/{{proj_id}}" class="fw-medium stretched-link">{{proj_name}}</a>
+            <div class="small text-muted">{{#if proj_address}}{{proj_address}}{{else}}No site address yet{{/if}}</div></td>
+          <td class="small">{{member_role}}</td>
+          <td><span class="badge rounded-pill badge-status fw-normal">{{proj_phase}}</span></td>
+          <td class="small">{{plural coming "order" "orders"}}{{#if next_delivery}}<div class="text-muted">next {{date next_delivery}}</div>{{/if}}</td>
+          <td class="pe-3 text-end">{{doc_count}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{else}}
+<p class="text-muted">You are not on any project's team right now. Ask your company for an invitation code.</p>
+{{/if}}
+{{> site-join}}
+{{/if}}
+
 <div class="d-flex flex-wrap gap-2 mb-4">
   {{#each quickLinks}}
   <a href="{{href}}" class="btn {{#if primary}}btn-dark{{else}}btn-outline-dark{{/if}}">{{label}}</a>
@@ -50,7 +83,7 @@
         <dl class="row mb-0 small">
           <dt class="col-4 text-muted fw-normal">Company</dt><dd class="col-8">{{user.company_name}}</dd>
           <dt class="col-4 text-muted fw-normal">Username</dt><dd class="col-8 text-break">{{user.username}}</dd>
-          <dt class="col-4 text-muted fw-normal">Account type</dt><dd class="col-8">{{user.account_type}}</dd>
+          <dt class="col-4 text-muted fw-normal">Account type</dt><dd class="col-8">{{accountType user.account_type}}</dd>
           {{#if role}}<dt class="col-4 text-muted fw-normal">Role</dt><dd class="col-8">{{role}}</dd>{{/if}}
           <dt class="col-4 text-muted fw-normal">Email</dt><dd class="col-8 text-break">{{user.email}}</dd>
           <dt class="col-4 text-muted fw-normal">Phone</dt><dd class="col-8">{{#if user.phone}}{{user.phone}}{{else}}-{{/if}}</dd>

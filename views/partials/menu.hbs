@@ -7,9 +7,11 @@
     <ul class="navbar-nav me-auto">
       {{#if user}}
       <li class="nav-item"><a class="nav-link{{#if nav.dashboard}} active{{/if}}" href="/dashboard">Dashboard</a></li>
+      {{#unless isEngineer}}{{!-- A site engineer doesn't buy: their projects are on the Dashboard. --}}
       <li class="nav-item"><a class="nav-link{{#if nav.categories}} active{{/if}}" href="/categories">Categories</a>
       </li>
       <li class="nav-item"><a class="nav-link{{#if nav.sellers}} active{{/if}}" href="/sellers">Sellers</a></li>
+      {{/unless}}
       {{#if isAdmin}}
       <li class="nav-item"><a class="nav-link{{#if nav.manage}} active{{/if}}" href="/categories/manage">Manage</a></li>
       {{/if}}

@@ -6,6 +6,7 @@ const { requireLogin } = require('../middleware/auth');
 const { adminCounts } = require('../middleware/admin');
 const { loadSummary } = require('../lib/commission');
 const { STATUS_GROUPS, CONTACT_SHARED } = require('../lib/orders');
+const { engineerOf, engineerProjects } = require('../lib/site-engineers');
 
 const router = express.Router();
 const NOTIFICATIONS_SHOWN = 5; // latest notifications on the dashboard
@@ -202,6 +203,30 @@ async function sellerData(user) {
   };
 }
 
+// ---------- Site engineer: the projects they are on (routes/site.js has the project pages) ----------
+async function engineerData(user) {
+  const engineer = await engineerOf(user.user_id);
+  const projects = await engineerProjects(user.user_id);
+  const [[{ uploads }]] = await db.execute(
+    'SELECT COUNT(*) AS uploads FROM ProjectDocumentation WHERE uploaded_by = ?', [user.user_id]);
+  const active = projects.filter((p) => p.proj_phase !== 'Completed').length;
+  const coming = projects.reduce((sum, p) => sum + Number(p.coming), 0);
+  const nextDates = projects.map((p) => p.next_delivery).filter(Boolean).sort((a, b) => new Date(a) - new Date(b));
+  return {
+    personName: engineer ? engineer.full_name : user.company_name,
+    role: 'Site engineer',
+    tiles: [
+      { label: 'Your projects', value: projects.length, unit: word(projects.length, 'project', 'projects'), note: `${active} active` },
+      { label: 'Orders on the way', value: coming, unit: word(coming, 'order', 'orders'),
+        note: nextDates.length ? `Next planned delivery ${new Date(nextDates[0]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : 'No delivery planned yet',
+        alert: coming > 0 },
+      { label: 'Your uploads', value: Number(uploads), unit: word(Number(uploads), 'document', 'documents'), note: 'Receipts and site photos' },
+    ],
+    quickLinks: [],
+    siteProjects: projects,
+  };
+}
+
 // ---------- Admin: what is waiting, and the size of the marketplace ----------
 async function adminData() {
   const counts = await adminCounts();
@@ -255,6 +280,7 @@ router.get('/', requireLogin, async (req, res, next) => {
     let data;
     if (type === 'Admin') data = await adminData();
     else if (type === 'Contractor') data = await contractorData(req.user);
+    else if (type === 'SiteEngineer') data = await engineerData(req.user);
     else data = await sellerData(req.user); // Supplier or Rental
     res.render('dashboard', {
       title: 'Dashboard',

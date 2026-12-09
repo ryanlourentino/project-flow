@@ -13,13 +13,19 @@
         </div>
         <div class="col-md-6">
           <label for="acc-type" class="form-label">Account type</label>
-          <input type="text" class="form-control" id="acc-type" value="{{user.account_type}}" disabled>
+          <input type="text" class="form-control" id="acc-type" value="{{accountType user.account_type}}" disabled>
         </div>
         <div class="col-12">
           <label for="acc-company" class="form-label">Company name</label>
+          {{#if isEngineer}}
+          {{!-- A site engineer's login belongs to the company that invited them: only that company's name. --}}
+          <input type="text" class="form-control" id="acc-company" value="{{values.company_name}}" disabled>
+          <div class="form-text">You work for this company on Project Flow. Your name on the site team: {{engineerName}}.</div>
+          {{else}}
           <input type="text" class="form-control{{#if errors.company_name}} is-invalid{{/if}}" id="acc-company" name="company_name"
                  maxlength="255" value="{{values.company_name}}" required>
           {{#if errors.company_name}}<div class="invalid-feedback">{{errors.company_name}}</div>{{/if}}
+          {{/if}}
         </div>
         {{#if isContractor}}
         <div class="col-12">

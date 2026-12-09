@@ -1,0 +1,59 @@
+{{!-- A project as a site engineer sees it (routes/site.js): the team, the orders without prices, and the documents. --}}
+<div class="eyebrow"><a href="/dashboard">My projects</a> &middot; {{companyName}}</div>
+<h1 class="mb-1">{{project.proj_name}}</h1>
+<p class="text-muted mb-4">
+  {{#if project.proj_phase}}<span class="badge rounded-pill badge-status fw-normal">{{project.proj_phase}}</span>{{/if}}
+  {{#if project.proj_address}}{{project.proj_address}}{{else}}No site address yet{{/if}}
+  &middot; You are the {{project.member_role}}
+</p>
+
+<h2 class="h5">Site team</h2>
+<div class="card shadow-sm mb-4">
+  <ul class="list-group list-group-flush">
+    {{#each team}}
+    <li class="list-group-item d-flex flex-wrap justify-content-between gap-2">
+      <span><span class="fw-medium">{{member_name}}</span>{{#if is_me}} <span class="small text-muted">(you)</span>{{/if}}
+        <span class="badge rounded-pill badge-status fw-normal ms-1">{{member_role}}</span></span>
+      <span class="small">
+        {{#if phone}}<a href="tel:{{phone}}">{{phone}}</a>{{/if}}{{#if email}}{{#if phone}} &middot; {{/if}}<a href="mailto:{{email}}">{{email}}</a>{{/if}}
+      </span>
+    </li>
+    {{/each}}
+  </ul>
+</div>
+
+<h2 class="h5">Orders for this site</h2>
+<p class="text-muted small mb-2">What was ordered and when it comes. The office places the orders; prices are not shown here.</p>
+{{#if orders.length}}
+<div class="card shadow-sm mb-4">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light">
+        <tr class="small text-uppercase text-nowrap">
+          <th class="ps-3">Order</th><th>Seller</th><th>What</th><th>Planned delivery</th><th class="pe-3">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each orders}}
+        <tr>
+          <td class="ps-3 text-nowrap fw-medium">#{{order_id}}<div class="small text-muted fw-normal">{{date ordered_at}}</div></td>
+          <td>{{seller_name}}{{#if seller_note}}<div class="small text-muted">"{{seller_note}}"</div>{{/if}}</td>
+          <td class="small">
+            {{#each lines}}
+            <div{{#if declined}} class="text-muted text-decoration-line-through"{{/if}}>{{quantity}} &times; {{item_name}}
+              {{#if is_rentable}}<span class="text-muted">({{date rent_start}} - {{date rent_end}})</span>{{else}}<span class="text-muted">{{unit}}</span>{{/if}}</div>
+            {{/each}}
+          </td>
+          <td class="text-nowrap">{{#if planned_date}}{{date planned_date}}{{else}}<span class="text-muted">-</span>{{/if}}</td>
+          <td class="pe-3"><span class="badge rounded-pill badge-status fw-normal">{{order_status}}</span></td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{else}}
+<p class="text-muted mb-4">No orders for this project yet.</p>
+{{/if}}
+
+{{> site-documents}}

@@ -1,0 +1,62 @@
+{{!-- Site engineer sign up (routes/site-register.js): the code from the Contractor + a username and password.
+      The code is checked while typing (HTMX), so the person sees which project it is for. --}}
+<div class="row justify-content-center">
+  <div class="col-lg-7 col-xl-6">
+    <div class="eyebrow">Join your team on Project Flow</div>
+    <h1 class="mb-1">Site engineer sign up</h1>
+    <p class="text-muted">Your company adds you to a project's site team and gives you an invitation code.
+      Already have an account? <a href="/login">Log in</a></p>
+
+    {{#if hasErrors}}<div class="alert alert-danger autohide-error" role="alert">Please check the fields marked in red.</div>{{/if}}
+
+    <form action="/register/site-engineer" method="POST" novalidate>
+      <div class="card shadow-sm mb-3">
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label for="code" class="form-label">Invitation code</label>
+              <input type="text" class="form-control invite-code-input{{#if errors.code}} is-invalid{{/if}}" id="code" name="code"
+                     maxlength="20" value="{{values.code}}" placeholder="ABCD-EFGH" autocomplete="off" required autofocus
+                     hx-get="/register/site-engineer/check-code" hx-trigger="input changed delay:400ms, load" hx-target="#invite-check" hx-swap="outerHTML">
+              {{#if errors.code}}<div class="invalid-feedback">{{errors.code}}</div>{{/if}}
+              {{> invite-check}}
+            </div>
+            <div class="col-md-6">
+              <label for="username" class="form-label">Username</label>
+              <input type="text" class="form-control{{#if errors.username}} is-invalid{{/if}}" id="username" name="username"
+                     maxlength="50" value="{{values.username}}" autocomplete="username" required
+                     hx-get="/register/check-username" hx-trigger="input changed delay:400ms" hx-target="#username-check" hx-swap="outerHTML">
+              {{#if errors.username}}<div class="invalid-feedback">{{errors.username}}</div>{{/if}}
+              <div id="username-check" class="form-text">Lowercase letters, numbers and _ (you log in with it).</div>
+            </div>
+            <div class="col-md-6">
+              <label for="email" class="form-label">Email <span class="text-muted small">(empty = the one your company gave)</span></label>
+              <input type="email" class="form-control{{#if errors.email}} is-invalid{{/if}}" id="email" name="email"
+                     maxlength="255" value="{{values.email}}" autocomplete="email">
+              {{#if errors.email}}<div class="invalid-feedback">{{errors.email}}</div>{{/if}}
+            </div>
+            <div class="col-12">
+              <label for="phone" class="form-label">Phone <span class="text-muted small">(optional)</span></label>
+              <input type="tel" class="form-control{{#if errors.phone}} is-invalid{{/if}}" id="phone" name="phone"
+                     maxlength="30" value="{{values.phone}}" autocomplete="tel">
+              {{#if errors.phone}}<div class="invalid-feedback">{{errors.phone}}</div>{{/if}}
+            </div>
+            <div class="col-md-6">
+              <label for="password" class="form-label">Password</label>
+              <input type="password" class="form-control{{#if errors.password}} is-invalid{{/if}}" id="password" name="password"
+                     minlength="8" autocomplete="new-password" required>
+              {{#if errors.password}}<div class="invalid-feedback">{{errors.password}}</div>{{else}}<div class="form-text">At least 8 characters.</div>{{/if}}
+            </div>
+            <div class="col-md-6">
+              <label for="password_confirm" class="form-label">Password again</label>
+              <input type="password" class="form-control{{#if errors.password_confirm}} is-invalid{{/if}}" id="password_confirm"
+                     name="password_confirm" autocomplete="new-password" required>
+              {{#if errors.password_confirm}}<div class="invalid-feedback">{{errors.password_confirm}}</div>{{/if}}
+            </div>
+          </div>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-dark btn-lg w-100">Create my login</button>
+    </form>
+  </div>
+</div>
