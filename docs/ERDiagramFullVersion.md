@@ -98,6 +98,14 @@ erDiagram
         date added_at "MVP - Added On"
     }
 
+    FavoriteSellers {
+        int favorite_id PK "MVP - Unique ID"
+        int contractor_id FK "MVP - Saved By"
+        int seller_id FK "MVP - Saved Supplier/Rental Partner (Users)"
+        string note "MVP - Contractor's Private Note"
+        datetime added_at "MVP - Saved On"
+    }
+
     %% ==========================================
     %% Project Management & AI Scheduling
     %% ==========================================
@@ -279,6 +287,8 @@ erDiagram
     Categories |o--o{ ReminderRules : "triggers / suggests (MVP)"
     Users ||--o{ Ratings : "receives ratings (MVP)"
     Contractors ||--o{ Ratings : "gives ratings (MVP)"
+    Contractors ||--o{ FavoriteSellers : "saves sellers (MVP)"
+    Users ||--o{ FavoriteSellers : "saved as favorite (MVP)"
 
     PurchaseOrders ||--o{ OrderItems : "contains (MVP)"
     
