@@ -16,15 +16,20 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
   <h2 class="h5 mb-0">Offers <span class="badge text-bg-dark">{{offers.length}}</span></h2>
-  {{#unless item.is_rentable}}
-  <div class="btn-group btn-group-sm" role="group" aria-label="Filter sellers">
-    <a href="/items/{{item.item_id}}" class="btn {{#if verifiedOnly}}btn-outline-dark{{else}}btn-dark{{/if}}">All sellers ({{allCount}})</a>
-    <a href="/items/{{item.item_id}}?verified=1" class="btn {{#if verifiedOnly}}btn-dark{{else}}btn-outline-dark{{/if}}">Verified only ({{verifiedCount}})</a>
+  <div class="d-flex flex-wrap gap-2">
+    <div class="btn-group btn-group-sm" role="group" aria-label="Sort offers">
+      {{#each sortOptions}}<a href="{{href}}" class="btn {{#if active}}btn-dark{{else}}btn-outline-dark{{/if}}" {{#if active}}aria-current="true"{{/if}}>{{label}}</a>{{/each}}
+    </div>
+    {{#unless item.is_rentable}}
+    <div class="btn-group btn-group-sm" role="group" aria-label="Filter sellers">
+      <a href="{{allHref}}" class="btn {{#if verifiedOnly}}btn-outline-dark{{else}}btn-dark{{/if}}">All sellers ({{allCount}})</a>
+      <a href="{{verifiedHref}}" class="btn {{#if verifiedOnly}}btn-dark{{else}}btn-outline-dark{{/if}}">Verified only ({{verifiedCount}})</a>
+    </div>
+    {{/unless}}
   </div>
-  {{/unless}}
 </div>
 {{#if offers.length}}
-<p class="text-muted small mb-2">{{inStockCount}} in stock. Cheapest in-stock offer first.</p>
+<p class="text-muted small mb-2">{{inStockCount}} in stock. Sold-out offers are last. Sorted by: {{sortLabel}}.</p>
 <div class="card shadow-sm">
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
@@ -121,7 +126,7 @@
   </div>
 </div>
 {{else}}
-<p class="text-muted">{{#if verifiedOnly}}No verified seller offers this item yet. <a href="/items/{{item.item_id}}">Show all sellers</a>.{{else}}No seller offers this item yet.{{/if}}</p>
+<p class="text-muted">{{#if verifiedOnly}}No verified seller offers this item yet. <a href="{{allHref}}">Show all sellers</a>.{{else}}No seller offers this item yet.{{/if}}</p>
 {{/if}}
 
 <div class="mt-4">{{> reminders reminders=reminders heading="Often needed with this product"}}</div>
