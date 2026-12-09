@@ -28,6 +28,9 @@ async function extras(user) {
     data.role = rows[0] ? rows[0].role : null;
     data.plan = rows[0] ? rows[0].plan : 'Starter';
     data.planSince = rows[0] ? rows[0].plan_since : null;
+  } else if (user.account_type === 'SiteEngineer') {
+    const [rows] = await db.execute('SELECT full_name FROM SiteEngineers WHERE user_id = ?', [user.user_id]);
+    data.fullName = rows[0] ? rows[0].full_name : '';
   } else if (user.account_type === 'Supplier') {
     const [rows] = await db.execute(
       'SELECT iso_certification, verification_status, review_note FROM Suppliers WHERE user_id = ?', [user.user_id]);
@@ -54,6 +57,8 @@ async function profileView(user, { values, errors = {}, message = '' } = {}) {
     hasErrors: Object.keys(errors).length > 0,
     message,
     isContractor: user.account_type === 'Contractor',
+    isEngineer: user.account_type === 'SiteEngineer', // the company name is the employer's and stays fixed
+    engineerName: more.fullName,
     isSupplier: user.account_type === 'Supplier' && more.status !== undefined,
     roles: ROLES.map((role) => ({ role, selected: shown.role === role })),
     // A certificate can be changed while the Admin has not decided; after that, only the Admin changes the status.
@@ -97,7 +102,8 @@ router.put('/profile', safe(async (req, res) => {
   const user = req.user;
   const more = await extras(user);
   const values = {
-    company_name: clean(req.body.company_name, 255),
+    // A site engineer can't rename the company they work for: their company name stays as it is.
+    company_name: user.account_type === 'SiteEngineer' ? user.company_name : clean(req.body.company_name, 255),
     email: clean(req.body.email, 255),
     phone: clean(req.body.phone, 30),
     address: clean(req.body.address, 255),

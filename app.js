@@ -19,6 +19,8 @@ const helpers = {
   // {{plural count "day" "days"}} shows "1 day" or "3 days".
   plural: (count, one, many) => `${count} ${Number(count) === 1 ? one : many}`,
   date: (value) => (value ? dateFormat.format(new Date(value)) : '-'), // "Nov 23, 2026"
+  // {{accountType user.account_type}} shows "Site engineer" instead of the database value "SiteEngineer".
+  accountType: (type) => (type === 'SiteEngineer' ? 'Site engineer' : type),
   // {{stars 4.3}} shows "★★★★☆" (rounded to whole stars), for ratings.
   stars: (value) => {
     const full = Math.min(5, Math.max(0, Math.round(Number(value) || 0)));
@@ -39,7 +41,7 @@ app.use(forceNewPassword); // a temporary password (from the Admin) must be repl
 // Which menu tab is active (views/partials/menu.hbs underlines it).
 app.use((req, res, next) => {
   res.locals.nav = {
-    dashboard: req.path.startsWith('/dashboard'),
+    dashboard: req.path.startsWith('/dashboard') || req.path.startsWith('/site'),
     manage: req.path.startsWith('/categories/manage') || req.path.startsWith('/admin'),
     categories: (req.path.startsWith('/categories') && !req.path.startsWith('/categories/manage')) || req.path.startsWith('/items'),
     sellers: req.path.startsWith('/sellers'),
@@ -66,6 +68,7 @@ app.use((req, res, next) => {
 // Routers: one file per feature in routes/. Register new ones here.
 app.use('/', require('./routes/home'));                 // / (public homepage)
 app.use('/', require('./routes/auth'));                 // /login, /logout
+app.use('/register/site-engineer', require('./routes/site-register')); // sign up with an invitation code (public)
 app.use('/register', require('./routes/register'));   // sign up (public)
 app.use('/forgot-password', require('./routes/forgot')); // ask the Admin for help with a forgotten password (public)
 app.use('/dashboard', require('./routes/dashboard'));
@@ -79,6 +82,7 @@ app.use('/cart', requireRole('Contractor'), require('./routes/cart'));
 app.use('/projects/:projectId(\\d+)/team', requireRole('Contractor'), require('./routes/project-team')); // a project's site team
 app.use('/projects', requireRole('Contractor'), require('./routes/projects'));
 app.use('/orders', requireRole('Contractor'), require('./routes/orders'));
+app.use('/site', requireRole('SiteEngineer'), require('./routes/site')); // a site engineer's projects
 app.use('/sales', requireRole('Supplier', 'Rental'), require('./routes/sales'));
 app.use('/stock', requireRole('Supplier', 'Rental'), require('./routes/stock')); // quick table to change stock and prices
 app.use('/api-access', requireRole('Supplier', 'Rental'), require('./routes/api-access')); // the seller's key page

@@ -24,6 +24,7 @@ const FILTERS = {
   Contractor: { label: 'Contractors', where: "u.account_type = 'Contractor'" },
   Supplier: { label: 'Suppliers', where: "u.account_type = 'Supplier'" },
   Rental: { label: 'Rental partners', where: "u.account_type = 'Rental'" },
+  SiteEngineer: { label: 'Site engineers', where: "u.account_type = 'SiteEngineer'" },
   Admin: { label: 'Admins', where: "u.account_type = 'Admin'" },
 };
 
@@ -31,7 +32,8 @@ const FILTERS = {
 const FROM = `FROM Users u
          LEFT JOIN PasswordRequests pr ON pr.user_id = u.user_id AND pr.status = 'Open'
          LEFT JOIN Contractors c ON c.user_id = u.user_id
-         LEFT JOIN Suppliers s ON s.user_id = u.user_id`;
+         LEFT JOIN Suppliers s ON s.user_id = u.user_id
+         LEFT JOIN SiteEngineers se ON se.user_id = u.user_id`;
 
 async function loadUsers(rawFilter, rawQuery, rawPage) {
   const filter = FILTERS[rawFilter] ? rawFilter : 'all';
@@ -52,7 +54,7 @@ async function loadUsers(rawFilter, rawQuery, rawPage) {
   const [rows] = await db.execute(
     `SELECT u.user_id, u.company_name, u.username, u.email, u.phone, u.address, u.account_type,
             u.must_change_password, u.temp_password_expires, pr.requested_at,
-            c.role AS contractor_role, s.verification_status
+            c.role AS contractor_role, s.verification_status, se.full_name AS engineer_name
        ${FROM}
       WHERE ${FILTERS[filter].where} AND ${search}
       ORDER BY (pr.request_id IS NULL), pr.requested_at, u.company_name
@@ -70,7 +72,8 @@ async function loadUsers(rawFilter, rawQuery, rawPage) {
       hasTemp: Boolean(u.must_change_password),
       isAdminAccount: u.account_type === 'Admin',
       detail: u.account_type === 'Contractor' ? (u.contractor_role || 'No role given')
-        : u.account_type === 'Supplier' ? `Verification: ${u.verification_status}` : '',
+        : u.account_type === 'Supplier' ? `Verification: ${u.verification_status}`
+        : u.account_type === 'SiteEngineer' ? `Site engineer: ${u.engineer_name}` : '',
     })),
   };
 }

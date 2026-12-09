@@ -13,6 +13,7 @@ window) so two people can be logged in at once.
 | Material supplier | `superior_foundations_99_28001683` | `changeme-28001683` |
 | Rental partner | `atlas_foundations_51794209` | `changeme-51794209` |
 | Admin | `admin` | `admin1234` (do not change it before the demo) |
+| Site engineer (works for Contractor A) | `kevin_chen_site` | `kevin1234` |
 
 ## The story
 
@@ -30,5 +31,6 @@ grader in the same week. The grader's owner has only one machine.
 | 7. Finish | Contractor A, Admin | Confirm Received, rate the seller (stars). Admin: **Orders & commission** shows the platform's commission | "The platform earns 2% on materials and 10% on rentals once the seller accepts." |
 | 8. Forgot password (optional, 1 min) | Visitor, Admin | Login page > **Forgot password?**: type the username and email of a demo user. Admin > Manage > **Users**: the request is on top with its contact details; click **Reset password** and read out the temporary password. Log in as that user: the page asks for a new password first | "No email in this version, so the Admin plays that role: checks the person, then gives a temporary password that works for 24 hours." |
 | 9. Two plans (1 min) | Contractor A, Contractor B | Contractor A (Professional): open a product with a reminder (for example rebar) and a seller page: reminders and the written ratings show. Contractor B (Starter): the same pages show a small **Professional** hint instead. On B, **My account > Plan** > **Upgrade to Professional** (no payment): the reminders and ratings appear. Switch back to Starter afterwards | "Our income is a 2% fee on materials, 10% on rentals, and a subscription: Starter is free, Professional is $50 a month for OCR, reminders and the supplier scorecard. Here the upgrade is a demonstration without payment." |
+| 10. Site engineer (2 min) | Contractor A, Site engineer | Contractor A: project **Riverside Apartments** > Site team: Kevin Chen shows **Can log in**; click **Invite** next to Tom Baker and read out the code. Log out and open **Sign up > Site engineer with an invitation code?**: type the code (the page shows it is for Tom Baker), choose a username and password. Tom's dashboard lists the project; open it: team, orders without prices, upload a site photo. Back as Contractor A, the photo shows "by Tom Baker" and **Remove access** takes the project away again | "Site engineers get their own login without seeing prices or the cart. The office invites them with a one-time code, so nobody can join a company's project by themselves." |
 
 Tip for scene 6: a photo of a printed page with "Order No: <number>", "Date" and "Total" lines works well.

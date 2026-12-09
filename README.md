@@ -63,6 +63,7 @@ Every page that changes data uses HTMX: the server sends back only the changed p
 | Cart | Contractor | `/cart` | "Add to cart" on a product's offers page | Grouped by seller, with totals | Quantity (checked against stock and minimum order) | One line or all |
 | Projects | Contractor | `/projects` | Name, site address, phase; documents (PDF or photo, linked to an order); receipt photos are read by OCR (Tesseract, on our own server, no internet) | In construction order; project page with its orders, money spent and documents | Name, address, phase | Not while documents or orders belong to it; documents can be edited (kind, title, order, replace the file) or deleted |
 | Site team | Contractor | project page `/projects/:id` | Add a person to a project: name, job (project manager, site engineer, foreman, safety officer, procurement, other), phone and email (optional; checked on the server) | The project's team, project manager first; phone and email open the phone or mail app | Name, job, phone, email (Edit in the row) | Remove, with confirm; deleting a project also deletes its team list |
+| Site engineer login | Contractor invites, Site engineer | Site team on `/projects/:id`, `/register/site-engineer`, Dashboard, `/site/projects/:id` | Contractor: **Invite** next to a person gives a one-time code (8 characters, 7 days; only its hash is saved). The site engineer signs up with it (the page shows who the code is for while typing), or types a new code on their dashboard to join another project of the same company. Site engineers upload receipts and site photos (OCR when the company is on Professional) | Site engineer: Dashboard with their projects, orders on the way and next delivery date; project page with the team, the orders without prices, and all documents. Contractor: Login column (Can log in / Invited) and "by <name>" next to uploads | Contractor: New code (the old one stops working) | Contractor: Remove access or Cancel invite; Site engineer: delete only their own uploads. A site engineer cannot order, see the cart or prices, or rename the company |
 | Orders | Contractor | `/orders` | Checkout: the cart becomes one order per seller, for a project; rentals with start and end date. Double-booking check: a machine can't be rented on days when the whole fleet is already booked (live message on the product page, red line in the cart, refused at checkout and for extensions; the message says when the same period is free) | My orders (newest first, 10 per page) with filter buttons and counts (All / Waiting for seller / In progress / Finished / Declined or cancelled) and a search for order number, seller, project or product; one order with its lines | Cancel while Pending (materials stock back; a cancelled rental frees its days), Confirm received (materials), ask a rental extension, rate the seller (1-5 stars + comment, can be changed) | - |
 | Reminders | Contractor | product page, `/cart`, checkout | (demo rules in `22_reminder_rules.sql`) | "Don't forget": products usually needed with the ones you buy (rebar -> tie wire, concrete -> formwork, ground rod -> grounding wire, helmet -> vest...), with the lowest price and number of offers | - | - |
 | Orders (seller) | Supplier, Rental | `/sales` | - | Incoming orders: New / In progress / Done / All with counts, search for order number, buyer, project, address or product, 10 per page, number of new orders on the tab | Accept or decline each line with a reason (partial accept, stock back, new total), planned delivery date, message; then Dispatched (materials) or On site (rentals); accept / decline rental extensions; Returned (the booked days are free again); accepting an extension is refused if another order booked those days meanwhile | - |
@@ -90,6 +91,7 @@ the ETL sets each password to `changeme-<company id>`, stored as a SHA-256 hash.
 | Supplier | My Products: list materials with own price and stock; browse and compare offers | `superior_foundations_99_28001683` | `changeme-28001683` |
 | Rental | My Products: list rentable equipment; browse and compare offers | `atlas_foundations_51794209` | `changeme-51794209` |
 | Contractor | Compare offers, Cart, Projects | `central_hardware_03028108` | `changeme-03028108` |
+| Site engineer | Contractor A's site engineer (Kevin Chen): his projects, orders on the way, upload receipts and photos | `kevin_chen_site` | `kevin1234` |
 
 To find another account of a type:
 
@@ -111,17 +113,16 @@ Contractor is on Professional; Contractor A (`central_hardware_03028108`) is **P
 | Reminders for products usually forgotten (product page, cart, checkout) | hint to upgrade | yes |
 | Supplier scorecard (who rated, with comments) | stars only | yes |
 
-Sellers and the Admin always see everything that belongs to their role.
+Sellers and the Admin always see everything that belongs to their role. A site engineer gets the tools of the plan of the company they work for.
 
 ## Not in this version
 
-The site map below is the full plan. Built in this version: homepage, sign up and login for all roles, dashboards,
+The site map below is the full plan. Built in this version: homepage, sign up and login for all roles (site engineers with an invitation code), dashboards,
 suppliers' and rental partners' products and stock (page, CSV and API), cart, orders with rental double-booking check,
 reminders, ratings, project documents with receipt OCR, Admin review and commission. Still future work (marked low
 priority or not built):
 
 - Blog, team pages and a contact form (the contact form is only part of the homepage: it has the contact details and a map link, no message form)
-- A separate Site Engineer login (site engineers are a role of the Contractor account)
 - Offline phone queue and sync, mobile app scanner (OCR works on photos uploaded on the website)
 - Express delivery with drivers and truck tracking
 - AI reminders, AI predictive procurement, BIM upload, low-resource alerts

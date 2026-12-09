@@ -1,0 +1,11 @@
+{{!-- Under the code box on the site engineer sign up: who the code is for (or why it doesn't work). --}}
+<div id="invite-check" class="form-text">
+  {{#if invite}}
+  <span class="text-success">&#10003; This code is for <strong>{{invite.member_name}}</strong> ({{invite.member_role}}),
+    project <strong>{{invite.proj_name}}</strong> of {{invite.company_name}}.</span>
+  {{else if code}}
+  <span class="text-danger">This code is wrong, was already used, or is older than 7 days.</span>
+  {{else}}
+  The 8 letters and numbers from your company, e.g. ABCD-EFGH.
+  {{/if}}
+</div>

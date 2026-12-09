@@ -1,0 +1,15 @@
+{{!-- On a site engineer's dashboard: join another project of the company with a new code (POST /site/join).
+      On success the server sends HX-Redirect to the project page; otherwise this box comes back with the error. --}}
+<div id="site-join" class="card shadow-sm mb-4">
+  <div class="card-body">
+    <div class="fw-semibold mb-1">Join another project</div>
+    <p class="small text-muted mb-2">Your company sends a new invitation code for each project.</p>
+    {{#if error}}<div class="alert alert-danger py-2" role="alert">{{error}}</div>{{/if}}
+    <form hx-post="/site/join" hx-target="#site-join" hx-swap="outerHTML" class="d-flex gap-2">
+      <label for="join-code" class="visually-hidden">Invitation code</label>
+      <input id="join-code" type="text" name="code" value="{{code}}" maxlength="20" required autocomplete="off"
+             class="form-control" placeholder="ABCD-EFGH" style="max-width: 14rem">
+      <button type="submit" class="btn btn-dark">Join</button>
+    </form>
+  </div>
+</div>

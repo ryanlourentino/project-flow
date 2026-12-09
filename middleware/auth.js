@@ -23,6 +23,7 @@ async function loadUser(req, res, next) {
   res.locals.isAdmin = false;
   res.locals.isSeller = false;
   res.locals.isBuyer = false;
+  res.locals.isEngineer = false;
   res.locals.isPro = false;
   res.locals.cartCount = 0;
   res.locals.newSalesCount = 0;
@@ -43,6 +44,7 @@ async function loadUser(req, res, next) {
       res.locals.isAdmin = type === 'Admin';
       res.locals.isSeller = type === 'Supplier' || type === 'Rental';
       res.locals.isBuyer = type === 'Contractor';
+      res.locals.isEngineer = type === 'SiteEngineer'; // a site engineer's login (routes/site.js)
       if (res.locals.isBuyer) {
         // The number on the Cart badge in the menu.
         const [[{ line_count: lineCount }]] = await db.execute(
