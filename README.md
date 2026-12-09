@@ -71,7 +71,8 @@ Every page that changes data uses HTMX: the server sends back only the changed p
 | Admin: New products | Admin | `/admin/products` | (sellers add them in My Products) | Products waiting for review | Approve, edit name / unit / category, merge a duplicate into an existing product | Remove the product and its listings |
 | Admin: Orders & commission | Admin | `/admin/orders`, `/admin/orders/:id` | - | Tiles: commission earned (finished orders: 2% materials, 10% rentals), still to come (orders in progress), order value, orders waiting for sellers; every order with filter (waiting, in progress, finished, declined / cancelled), search by order number / buyer / seller / project, pages; read-only order page with both contacts and the commission. Also a Commission tile on the Admin dashboard | - | - |
 
-Buyers compare offers on `/categories/<id>` (lowest price per product) and `/items/<id>` (every seller, cheapest first).
+Buyers compare offers on `/categories/<id>` (lowest price per product) and `/items/<id>` (every seller; sort by Cheapest, Fastest or Best rated, and filter Verified only for materials; sold-out offers are always last).
+Unknown pages show a friendly 404 page and server errors a friendly error page. Log in is closed for 10 minutes after 5 wrong passwords for the same username from the same address.
 Every change is checked on the server: required fields, number ranges, and that users only change their own data.
 
 ## Demo accounts
