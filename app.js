@@ -21,6 +21,9 @@ const helpers = {
   date: (value) => (value ? dateFormat.format(new Date(value)) : '-'), // "Nov 23, 2026"
   // {{accountType user.account_type}} shows "Site engineer" instead of the database value "SiteEngineer".
   accountType: (type) => (type === 'SiteEngineer' ? 'Site engineer' : type),
+  // {{qty 12.3456}} shows "12.35" (a BIM quantity, at most 2 decimals); nothing -> "-".
+  qty: (value) => (value === null || value === undefined ? '-'
+    : Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 })),
   // {{stars 4.3}} shows "★★★★☆" (rounded to whole stars), for ratings.
   stars: (value) => {
     const full = Math.min(5, Math.max(0, Math.round(Number(value) || 0)));
@@ -80,6 +83,7 @@ app.use('/items', requireLogin, require('./routes/items'));
 app.use('/sellers', requireLogin, require('./routes/sellers'));
 app.use('/favorites', requireRole('Contractor'), require('./routes/favorites')); // a Contractor's favorite sellers
 app.use('/cart', requireRole('Contractor'), require('./routes/cart'));
+app.use('/projects/:projectId(\\d+)/bim', requireRole('Contractor'), require('./routes/bim')); // a project's BIM models
 app.use('/projects/:projectId(\\d+)/team', requireRole('Contractor'), require('./routes/project-team')); // a project's site team
 app.use('/projects', requireRole('Contractor'), require('./routes/projects'));
 app.use('/orders', requireRole('Contractor'), require('./routes/orders'));

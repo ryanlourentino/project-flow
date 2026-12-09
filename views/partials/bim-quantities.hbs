@@ -1,0 +1,23 @@
+{{!-- The quantities read from an IFC model (lib/ifc.js): one row per kind of building element.
+      Used inside the model list of the Contractor (project-bim.hbs) and of a site engineer (site/project.hbs). --}}
+<table class="table table-sm align-middle mb-0 small bim-quantities">
+  <thead>
+    <tr class="text-uppercase text-nowrap text-muted">
+      <th>Elements</th><th class="text-end">Count</th><th class="text-end">Volume (m&sup3;)</th>
+      <th class="text-end">Area (m&sup2;)</th><th class="text-end">Length (m)</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#each quantities}}
+    <tr>
+      <td>{{element_group}}</td>
+      <td class="text-end">{{element_count}}</td>
+      <td class="text-end">{{qty volume_m3}}</td>
+      <td class="text-end">{{qty area_m2}}</td>
+      <td class="text-end">{{qty length_m}}</td>
+    </tr>
+    {{/each}}
+  </tbody>
+</table>
+<div class="text-muted small mt-1">From the base quantities in the file{{#if ifc_schema}} ({{ifc_schema}}{{#if storey_count}}, {{plural storey_count "storey" "storeys"}}{{/if}}){{/if}}.
+  "-" means the model has no such quantity for these elements.</div>

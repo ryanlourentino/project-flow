@@ -1,0 +1,121 @@
+{{!-- BIM models of one project (routes/bim.js): upload form + list. HTMX swaps this whole part.
+      Data: project, isPro, models (each with quantities), disciplines, typedTitle, titleMax, maxMb, message / error.
+      hx-encoding="multipart/form-data": a file can only be sent in this format. --}}
+<section id="bim" class="mb-4" hx-target="#bim" hx-swap="outerHTML">
+  <h2 class="h5">BIM models <span class="badge text-bg-dark">{{models.length}}</span></h2>
+  <p class="text-muted small mb-2">The building model of the project. IFC files are read: how many walls, slabs, columns and beams the
+    model has, with their volume, area and length. Revit and Navisworks files are kept for download (export an IFC file to get the quantities).</p>
+  {{#if error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/if}}
+  {{#if message}}<div class="alert alert-success" role="status">{{message}}</div>{{/if}}
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-header bg-primary-subtle fw-semibold">Upload a model</div>
+    <div class="card-body">
+      <form hx-post="/projects/{{project.proj_id}}/bim" hx-encoding="multipart/form-data" hx-indicator="#bim-wait"
+            hx-disabled-elt="find button[type=submit]" class="row g-3 align-items-end">
+        <div class="col-md-5">
+          <label for="bim-title" class="form-label small fw-semibold">Title</label>
+          <input id="bim-title" type="text" name="title" value="{{typedTitle}}" maxlength="{{titleMax}}" class="form-control"
+                 placeholder="e.g. Structure model, revision C">
+        </div>
+        <div class="col-md-3">
+          <label for="bim-discipline" class="form-label small fw-semibold">Discipline</label>
+          <select id="bim-discipline" name="discipline" class="form-select">
+            {{#each disciplines}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label for="bim-file" class="form-label small fw-semibold">File</label>
+          <input id="bim-file" type="file" name="file" required accept=".ifc,.rvt,.nwd,.nwc" class="form-control">
+        </div>
+        <div class="col-md-8">
+          <div class="form-text mt-0">IFC, Revit (.rvt) or Navisworks (.nwd, .nwc), at most {{maxMb}} MB. Without a title, the file name is used.</div>
+          {{#if isPro}}
+          <div class="small">An IFC model is read right after the upload.</div>
+          {{else}}
+          {{> upgrade-note tool="Reading the quantities of a model"}}
+          {{/if}}
+          <span id="bim-wait" class="htmx-indicator small text-muted">Uploading{{#if isPro}} and reading{{/if}}, this can take a moment for a big model...</span>
+        </div>
+        <div class="col-md-4">
+          <button type="submit" class="btn btn-primary w-100">Upload model</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {{#if models.length}}
+  <div class="card shadow-sm">
+    <ul class="list-group list-group-flush">
+      {{#each models}}
+      {{#if editing}}
+      <li class="list-group-item table-primary">
+        <form hx-put="/projects/{{../project.proj_id}}/bim/{{model_id}}" hx-encoding="multipart/form-data" hx-indicator="#bim-edit-wait"
+              hx-disabled-elt="find button[type=submit]" class="row g-2 align-items-end py-1">
+          <div class="col-md-5">
+            <label for="edit-bim-title" class="form-label small fw-semibold">Title</label>
+            <input id="edit-bim-title" type="text" name="title" value="{{editTitle}}" maxlength="{{../titleMax}}" required autofocus
+                   class="form-control form-control-sm">
+          </div>
+          <div class="col-md-3">
+            <label for="edit-bim-discipline" class="form-label small fw-semibold">Discipline</label>
+            <select id="edit-bim-discipline" name="discipline" class="form-select form-select-sm">
+              {{#each editDisciplines}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label for="edit-bim-file" class="form-label small fw-semibold">Replace the file (optional)</label>
+            <input id="edit-bim-file" type="file" name="file" accept=".ifc,.rvt,.nwd,.nwc" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-8 form-text mt-1">Now: {{file_name}} ({{size}}). Leave empty to keep it.
+            <span id="bim-edit-wait" class="htmx-indicator">Saving...</span></div>
+          <div class="col-md-4 text-end">
+            <button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/projects/{{../project.proj_id}}/bim">Cancel</button>
+            <button type="submit" class="btn btn-sm btn-dark">Save</button>
+          </div>
+        </form>
+      </li>
+      {{else}}
+      <li class="list-group-item">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <div>
+            <a href="/projects/{{../project.proj_id}}/bim/{{model_id}}/file" class="fw-medium">{{title}}</a>
+            <span class="badge rounded-pill badge-status fw-normal ms-1">{{discipline}}</span>
+            <span class="badge rounded-pill text-bg-light border fw-normal">{{file_format}}</span>
+            <div class="small text-muted">{{file_name}} &middot; {{size}} &middot; {{date uploaded_at}}{{#if uploader_name}} by {{uploader_name}}{{/if}}
+              {{#if ifc_project_name}} &middot; model "{{ifc_project_name}}"{{/if}}</div>
+          </div>
+          <div class="text-nowrap">
+            <a href="/projects/{{../project.proj_id}}/bim/{{model_id}}/file" class="btn btn-sm btn-outline-secondary">Download</a>
+            {{#if isIfc}}{{#if ../isPro}}
+            <button type="button" class="btn btn-sm btn-outline-secondary" hx-post="/projects/{{../project.proj_id}}/bim/{{model_id}}/read"
+                    hx-disabled-elt="this" {{#if isRead}}hx-confirm="Read the model again? The quantities below are replaced."{{/if}}>{{#if isRead}}Read again{{else}}Read quantities{{/if}}</button>
+            {{/if}}{{/if}}
+            <button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/projects/{{../project.proj_id}}/bim/{{model_id}}/edit">Edit</button>
+            <button type="button" class="btn btn-sm btn-outline-danger" hx-delete="/projects/{{../project.proj_id}}/bim/{{model_id}}"
+                    hx-confirm="Delete the model &quot;{{title}}&quot;? The file and its quantities are removed.">Delete</button>
+          </div>
+        </div>
+        {{#if quantities.length}}
+        <details class="mt-2" open>
+          <summary class="small fw-semibold">Quantities: {{plural elementCount "element" "elements"}}</summary>
+          <div class="mt-2">{{> bim-quantities}}</div>
+        </details>
+        {{else if read_error}}
+        <div class="small text-danger mt-1">Could not be read: {{read_error}}</div>
+        {{else if isRead}}
+        <div class="small text-muted mt-1">Read: the model has no walls, slabs, columns or other building elements.</div>
+        {{else if isIfc}}
+        <div class="small text-muted mt-1">{{#if ../isPro}}Not read yet: click <strong>Read quantities</strong>.{{else}}{{> upgrade-note tool="Reading the quantities of a model"}}{{/if}}</div>
+        {{else}}
+        <div class="small text-muted mt-1">{{file_format}} files can't be read. Export an IFC file from your BIM program to see the quantities.</div>
+        {{/if}}
+      </li>
+      {{/if}}
+      {{/each}}
+    </ul>
+  </div>
+  {{else}}
+  <p class="text-muted">No BIM model yet. Upload the IFC file of the project (most BIM programs can export one).</p>
+  {{/if}}
+</section>

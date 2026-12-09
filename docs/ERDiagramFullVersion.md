@@ -242,6 +242,33 @@ erDiagram
     %% ==========================================
     %% Notifications
     %% ==========================================
+    BimModels {
+        int model_id PK "MVP - Unique ID"
+        int proj_id FK "MVP - Model of Project"
+        string title "MVP - Short Title"
+        string discipline "MVP - Architecture/Structure/MEP/Other"
+        string file_url "MVP - Stored File (private)"
+        string file_name "MVP - Original File Name"
+        int file_size "MVP - Size in Bytes (max 100 MB)"
+        string file_format "MVP - IFC/RVT/NWD/NWC"
+        int uploaded_by FK "MVP - Uploaded By"
+        datetime uploaded_at "MVP - Uploaded On"
+        string ifc_schema "MVP - IFC Version Read (e.g. IFC4)"
+        string ifc_project_name "MVP - Project Name in the Model"
+        int storey_count "MVP - Storeys in the Model"
+        datetime read_at "MVP - Quantities Read On"
+        string read_error "MVP - Why It Could Not Be Read"
+    }
+
+    BimQuantities {
+        int model_id PK, FK "MVP - Links to Model"
+        string element_group PK "MVP - Walls/Slabs/Columns/Beams/..."
+        int element_count "MVP - How Many"
+        float volume_m3 "MVP - Total Volume (m3)"
+        float area_m2 "MVP - Total Area (m2)"
+        float length_m "MVP - Total Length (m)"
+    }
+
     Notifications {
         int notification_id PK "MVP - Notification ID"
         int user_id FK "MVP - Recipient"
@@ -267,6 +294,9 @@ erDiagram
     Contractors ||--o{ SiteEngineers : "employs (MVP)"
     Users |o--o{ ProjectMembers : "logs in as (MVP)"
     Users |o--o{ ProjectDocumentation : "uploads (MVP)"
+    Projects ||--o{ BimModels : "has BIM models (MVP)"
+    BimModels ||--o{ BimQuantities : "quantities read (MVP)"
+    Users |o--o{ BimModels : "uploads (MVP)"
     PurchaseOrders |o--o{ ProjectDocumentation : "has receipts (MVP)"
     Projects ||--o| MasterSchedules : "tracked by (ADV)"
     Projects ||--o{ PurchaseOrders : "requires (MVP)"
