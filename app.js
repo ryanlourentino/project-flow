@@ -42,7 +42,7 @@ app.use((req, res, next) => {
     dashboard: req.path.startsWith('/dashboard'),
     manage: req.path.startsWith('/categories/manage') || req.path.startsWith('/admin'),
     categories: (req.path.startsWith('/categories') && !req.path.startsWith('/categories/manage')) || req.path.startsWith('/items'),
-    sellers: req.path.startsWith('/sellers'),
+    sellers: req.path.startsWith('/sellers') || req.path.startsWith('/favorites'),
     products: req.path.startsWith('/listings'),
     cart: req.path.startsWith('/cart'),
     projects: req.path.startsWith('/projects'),
@@ -75,6 +75,7 @@ app.use('/categories', requireLogin, require('./routes/categories'));
 app.use('/listings', requireRole('Supplier', 'Rental'), require('./routes/listings'));
 app.use('/items', requireLogin, require('./routes/items'));
 app.use('/sellers', requireLogin, require('./routes/sellers'));
+app.use('/favorites', requireRole('Contractor'), require('./routes/favorites')); // a Contractor's favorite sellers
 app.use('/cart', requireRole('Contractor'), require('./routes/cart'));
 app.use('/projects', requireRole('Contractor'), require('./routes/projects'));
 app.use('/orders', requireRole('Contractor'), require('./routes/orders'));

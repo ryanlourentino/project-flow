@@ -20,7 +20,7 @@ docker compose up --build
 ```
 
 Open http://localhost:3000 and log in with one of the demo accounts below. The first start builds the database:
-`db/init/01_etl.sql` loads the TSV files from `db/data`, then the numbered files `02` onward (up to `25`) add the web app's tables
+`db/init/01_etl.sql` loads the TSV files from `db/data`, then the numbered files `02` onward add the web app's tables
 and demo data, in order (this takes a little while). Reset the database with `docker compose down -v`.
 Uploaded project documents are stored in the `uploads/` folder (not in the database, not in git); after a database
 reset you can delete the files in `uploads/documents/` as well.
@@ -59,6 +59,7 @@ Every page that changes data uses HTMX: the server sends back only the changed p
 | Forgot password | Visitors, Admin | `/forgot-password`, Manage > Users (`/admin/users`) | A user who cannot log in sends username + account email from the login page's "Forgot password?" link (same answer for every input, one open request per user, 10 per hour per address; no email is sent) | Admin: all accounts to look at (company, username, type, email, phone, address, role / verification), search, filters (All, Asked for help, per account type), the people who asked on top, a count on the tab | Admin: Reset password creates a random temporary password, shown once, valid 24 hours; the user must choose their own at the next login (nothing else opens before that); Dismiss closes a request. Admin accounts cannot be reset here | - |
 | Categories | Admin manages, everyone browses | `/categories`, `/categories/manage` | Add category | Cards with search, products per category | Rename, description | Only when the category has no products |
 | Sellers | Everyone logged in | `/sellers`, `/sellers/:id` | - | Directory of all Suppliers and Rental partners (rejected suppliers are left out): filter buttons with counts (All / Suppliers / Rental partners / Verified), search for company, city or product, sort (Best rated / Most products / Name A-Z), 10 per page, whole row opens the seller page with profile, rating and all products | - | - |
+| Favorite sellers | Contractor | `/favorites`, seller page `/sellers/:id` | "Save to favorites" on a seller's page, with an optional private note | List of saved sellers (newest first) with type, Verified badge, location, rating, products on sale, note and date; search for company, city or note. A "My favorite sellers" button on the Sellers page; the seller page shows "In your favorites" | The note (in the list with Edit note, or on the seller page) | Remove (in the list or on the seller page), with confirm |
 | Listings (My Products) | Supplier, Rental | `/listings` | Pick category and product (or add a new product, marked "New" until the Admin reviews it), set price, stock (for a Rental partner: the number of machines owned, the fleet), minimum order, lead time | Own listings with search and pages | Price, stock, terms, description | With confirm |
 | Cart | Contractor | `/cart` | "Add to cart" on a product's offers page | Grouped by seller, with totals | Quantity (checked against stock and minimum order) | One line or all |
 | Projects | Contractor | `/projects` | Name, site address, phase; documents (PDF or photo, linked to an order); receipt photos are read by OCR (Tesseract, on our own server, no internet) | In construction order; project page with its orders, money spent and documents | Name, address, phase | Not while documents or orders belong to it; documents can be edited (kind, title, order, replace the file) or deleted |
@@ -88,7 +89,7 @@ the ETL sets each password to `changeme-<company id>`, stored as a SHA-256 hash.
 | Admin | Manage: categories, supplier verification, all listings, review of new products, users (help with forgotten passwords), orders & commission | `admin` | `admin1234` |
 | Supplier | My Products: list materials with own price and stock; browse and compare offers | `superior_foundations_99_28001683` | `changeme-28001683` |
 | Rental | My Products: list rentable equipment; browse and compare offers | `atlas_foundations_51794209` | `changeme-51794209` |
-| Contractor | Compare offers, Cart, Projects | `central_hardware_03028108` | `changeme-03028108` |
+| Contractor | Compare offers, Favorite sellers, Cart, Projects | `central_hardware_03028108` | `changeme-03028108` |
 
 To find another account of a type:
 
