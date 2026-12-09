@@ -171,6 +171,16 @@ erDiagram
         string proj_phase "MVP - Project Phase"
     }
 
+    ProjectMembers {
+        int member_id PK "MVP - Unique ID"
+        int proj_id FK "MVP - Works on Project"
+        string member_name "MVP - Person's Name"
+        string member_role "MVP - Project manager/Site engineer/Foreman/Safety officer/Procurement/Other"
+        string phone "MVP - Phone (optional)"
+        string email "MVP - Email (optional)"
+        datetime added_at "MVP - Added On"
+    }
+
     ProjectDocumentation {
         int doc_id PK "MVP - Unique Document ID"
         int proj_id FK "MVP - Links to Project"
@@ -208,6 +218,7 @@ erDiagram
     Contractors ||--o{ PurchaseOrders : "places (MVP)"
     
     Projects ||--o{ ProjectDocumentation : "stores OCR/QA docs (MVP)"
+    Projects ||--o{ ProjectMembers : "has site team (MVP)"
     PurchaseOrders |o--o{ ProjectDocumentation : "has receipts (MVP)"
     Projects ||--o{ PurchaseOrders : "requires (MVP)"
 
