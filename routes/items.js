@@ -9,6 +9,13 @@ const { remindersFor } = require('../lib/reminders');
 
 const router = express.Router();
 
+// How the offers on an item page can be sorted (the first choice is the default).
+const SORTS = {
+  cheapest: { label: 'Cheapest', order: 'l.price, l.lead_days' },
+  fastest: { label: 'Fastest', order: 'l.lead_days, l.price' },
+  rated: { label: 'Best rated', order: 'rating_avg IS NULL, rating_avg DESC, rating_count DESC, l.price' },
+};
+
 // "4% below avg." / "12% above avg." compared with the market average from the ETL data.
 function compareWithAverage(price, average) {
   const avg = Number(average);
@@ -57,7 +64,10 @@ router.get('/:id(\\d+)', async (req, res, next) => {
     if (found.length === 0) return res.redirect('/categories');
     const item = found[0];
 
-    // In-stock offers first (stock = 0 is false = 0, sorts first), then cheapest, then fastest.
+    // Sorting: in-stock offers always come first (stock = 0 is false = 0, sorts first), then the chosen order.
+    // These are fixed pieces of SQL chosen from this list, never text from the user.
+    const sort = SORTS[req.query.sort] ? req.query.sort : 'cheapest';
+
     // With each offer: the seller's About text, address (for the city), certificate and status,
     // and how many products the seller has on sale (a subquery per seller).
     const [rows] = await db.execute(
@@ -71,7 +81,7 @@ router.get('/:id(\\d+)', async (req, res, next) => {
          JOIN Users u          ON u.user_id = l.seller_id
          LEFT JOIN Suppliers s ON s.user_id = l.seller_id
         WHERE l.item_id = ?
-        ORDER BY l.stock = 0, l.price, l.lead_days`,
+        ORDER BY l.stock = 0, ${SORTS[sort].order}`,
       [item.item_id]
     );
 
@@ -85,12 +95,17 @@ router.get('/:id(\\d+)', async (req, res, next) => {
       for (const o of shown) bookedBy[o.listing_id] = bookingList(await loadBookings(db, o.listing_id));
     }
 
-    const offers = shown.map((o, index) => {
+    // The cheapest in-stock offer gets the "Lowest" badge, also when the list is sorted by delivery or rating.
+    const inStock = shown.filter((o) => o.stock > 0);
+    const lowest = inStock.reduce((best, o) => (!best || o.price < best.price || (o.price === best.price && o.lead_days < best.lead_days) ? o : best), null);
+    const lowestId = lowest ? lowest.listing_id : null;
+
+    const offers = shown.map((o) => {
       const comparison = compareWithAverage(o.price, item.avg_price);
       return {
         ...o,
         isMine: o.seller_id === req.user.user_id,      // the seller sees their own offer marked "You"
-        isCheapest: index === 0 && o.stock > 0,        // the first row is the cheapest in-stock offer
+        isCheapest: o.listing_id === lowestId,         // the cheapest in-stock offer, whatever the sort order
         compareText: comparison.text,
         isBelowAvg: comparison.below,
         isVerified: isVerified(o),
@@ -100,8 +115,21 @@ router.get('/:id(\\d+)', async (req, res, next) => {
       };
     });
 
+    // The sort and filter buttons are plain links; each keeps the other choice.
+    const base = `/items/${item.item_id}`;
+    const link = (chosenSort, onlyVerified) => {
+      const parts = [];
+      if (chosenSort !== 'cheapest') parts.push(`sort=${chosenSort}`);
+      if (onlyVerified) parts.push('verified=1');
+      return base + (parts.length ? `?${parts.join('&')}` : '');
+    };
+
     res.render('items/show', {
       title: item.item_name,
+      sortLabel: SORTS[sort].label.toLowerCase(),
+      sortOptions: Object.entries(SORTS).map(([key, o]) => ({ label: o.label, href: link(key, verifiedOnly), active: key === sort })),
+      allHref: link(sort, false),
+      verifiedHref: link(sort, true),
       item,
       offers,
       inStockCount: offers.filter((o) => o.stock > 0).length,

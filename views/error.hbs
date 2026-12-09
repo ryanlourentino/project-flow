@@ -1,0 +1,10 @@
+{{!-- Page not found / something went wrong (the handlers at the end of app.js). --}}
+<div class="row justify-content-center text-center py-5">
+  <div class="col-md-8 col-lg-6">
+    <div class="eyebrow">Error {{code}}</div>
+    <h1 class="mb-3">{{heading}}</h1>
+    <p class="text-muted mb-4">{{text}}</p>
+    <a href="{{#if user}}/dashboard{{else}}/{{/if}}" class="btn btn-dark">{{#if user}}Back to dashboard{{else}}Back to the homepage{{/if}}</a>
+    <a href="/categories" class="btn btn-outline-dark">Browse categories</a>
+  </div>
+</div>
