@@ -1,0 +1,64 @@
+<div id="seller-results">
+  <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+    {{!-- Filter buttons, with how many sellers each one has (for the current search). A new filter starts on page 1. --}}
+    <div class="d-flex flex-wrap gap-2" hx-target="#seller-results" hx-swap="outerHTML" hx-include="#seller-search, #seller-sort">
+      {{#each filters}}
+      <button type="button" class="btn btn-sm {{#if active}}btn-dark{{else}}btn-outline-dark{{/if}}"
+              hx-get="/sellers/results" hx-vals='{"filter": "{{key}}"}'>{{label}} ({{count}})</button>
+      {{/each}}
+    </div>
+    <div class="btn-group btn-group-sm" role="group" aria-label="Sort sellers" hx-target="#seller-results" hx-swap="outerHTML"
+         hx-include="#seller-search, #seller-filter">
+      {{#each sorts}}
+      <button type="button" class="btn {{#if active}}btn-dark{{else}}btn-outline-dark{{/if}}"
+              hx-get="/sellers/results" hx-vals='{"sort": "{{key}}"}'>{{label}}</button>
+      {{/each}}
+    </div>
+  </div>
+  {{!-- The current filter and sort, sent along with the search and the page buttons. --}}
+  <input type="hidden" id="seller-filter" name="filter" value="{{filter}}">
+  <input type="hidden" id="seller-sort" name="sort" value="{{sort}}">
+
+  {{#if matchCount}}
+  <p class="text-muted small mb-2">Showing {{fromRow}}-{{toRow}} of {{matchCount}}{{#if q}} matching "<strong>{{q}}</strong>"{{/if}}</p>
+  <div class="card shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr class="small text-uppercase text-nowrap">
+            <th class="ps-3">Seller</th>
+            <th>Location</th>
+            <th>Rating</th>
+            <th class="pe-3 text-end">Products on sale</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each sellers}}
+          {{!-- row-link + stretched-link: the whole row opens the seller. --}}
+          <tr class="row-link">
+            <td class="ps-3">
+              <a href="/sellers/{{user_id}}" class="fw-medium stretched-link">{{company_name}}</a>
+              <div class="small">
+                {{#if isRental}}<span class="badge rounded-pill badge-rental fw-normal">Rental partner</span>
+                {{else}}<span class="badge rounded-pill text-bg-light border fw-normal">Supplier</span>{{/if}}
+                {{#if isVerified}}<span class="badge rounded-pill badge-verified fw-normal">&#10003; Verified</span>{{/if}}
+              </div>
+            </td>
+            <td class="small">{{#if location}}{{location}}{{else}}<span class="text-muted">-</span>{{/if}}</td>
+            <td class="small text-nowrap">
+              {{#if rating_count}}<span class="rating-stars" title="Average {{rating_avg}} of 5">{{stars rating_avg}}</span>
+              {{rating_avg}} <span class="text-muted">({{rating_count}})</span>
+              {{else}}<span class="text-muted">No ratings yet</span>{{/if}}
+            </td>
+            <td class="pe-3 text-end">{{products_on_sale}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {{> pager pager=pager url="/sellers/results" target="#seller-results" include="#seller-search, #seller-filter, #seller-sort"}}
+  {{else}}
+  <p class="text-muted">No sellers here{{#if q}} matching "<strong>{{q}}</strong>"{{/if}}.</p>
+  {{/if}}
+</div>

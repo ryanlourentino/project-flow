@@ -3,8 +3,95 @@
 const express = require('express');
 const db = require('../db');
 const { locationOf, isVerified } = require('../lib/sellers');
+const { pageNumber, buildPager, searchPattern } = require('../lib/pager');
 
 const router = express.Router();
+const PAGE_SIZE = 10;
+
+// ---------- Seller directory: every Supplier and Rental partner buyers may buy from ----------
+
+// Fixed pieces of SQL chosen from these lists, never text from the request.
+const FILTERS = {
+  all: { label: 'All', where: 'TRUE' },
+  Supplier: { label: 'Suppliers', where: "account_type = 'Supplier'" },
+  Rental: { label: 'Rental partners', where: "account_type = 'Rental'" },
+  verified: { label: 'Verified', where: "verification_status = 'Approved'" },
+};
+const SORTS = {
+  rated: { label: 'Best rated', order: 'rating_avg IS NULL, rating_avg DESC, rating_count DESC, company_name' },
+  products: { label: 'Most products', order: 'products_on_sale DESC, company_name' },
+  name: { label: 'Name A-Z', order: 'company_name' },
+};
+
+// READ: one page of sellers for a filter, a sort and a search, with the count for every filter button.
+// Rejected suppliers are left out (their products are hidden from buyers too). The search finds a company, a city
+// or a product the seller offers.
+async function loadDirectory(rawQuery, rawFilter, rawSort, rawPage) {
+  const { q, like } = searchPattern(rawQuery);
+  const filter = FILTERS[rawFilter] ? rawFilter : 'all';
+  const sort = SORTS[rawSort] ? rawSort : 'rated';
+  const base = `SELECT u.user_id, u.company_name, u.address, u.account_type, s.verification_status,
+            (SELECT ROUND(AVG(r.stars), 1) FROM Ratings r WHERE r.seller_id = u.user_id) AS rating_avg,
+            (SELECT COUNT(*) FROM Ratings r WHERE r.seller_id = u.user_id) AS rating_count,
+            (SELECT COUNT(*) FROM MarketListings l WHERE l.seller_id = u.user_id AND l.stock > 0) AS products_on_sale
+       FROM Users u
+       LEFT JOIN Suppliers s ON s.user_id = u.user_id
+      WHERE u.account_type IN ('Supplier', 'Rental')
+        AND (s.verification_status IS NULL OR s.verification_status <> 'Rejected')
+        AND (? = '' OR u.company_name LIKE ? OR u.address LIKE ?
+             OR EXISTS (SELECT 1 FROM MarketListings l JOIN Items i ON i.item_id = l.item_id
+                         WHERE l.seller_id = u.user_id AND i.item_name LIKE ?))`;
+  const args = [q, like, like, like];
+
+  // One query counts every filter at once (SUM of true/false = how many rows are true).
+  const [[counts]] = await db.execute(
+    `SELECT ${Object.entries(FILTERS).map(([key, f]) => `COALESCE(SUM(${f.where}), 0) AS count_${key}`).join(', ')}
+       FROM (${base}) d`, args);
+  const matches = Number(counts[`count_${filter}`]);
+  const totalPages = Math.max(1, Math.ceil(matches / PAGE_SIZE));
+  const page = pageNumber(rawPage, totalPages);
+  const offset = (page - 1) * PAGE_SIZE;
+  const [rows] = await db.execute(
+    `SELECT * FROM (${base}) d WHERE ${FILTERS[filter].where} ORDER BY ${SORTS[sort].order}
+      LIMIT ${PAGE_SIZE} OFFSET ${offset}`, args);
+
+  return {
+    q, filter, sort, page,
+    matchCount: matches,
+    fromRow: offset + 1,
+    toRow: offset + rows.length,
+    pager: buildPager(page, totalPages),
+    filters: Object.entries(FILTERS).map(([key, f]) => ({ key, label: f.label, count: Number(counts[`count_${key}`]), active: key === filter })),
+    sorts: Object.entries(SORTS).map(([key, o]) => ({ key, label: o.label, active: key === sort })),
+    sellers: rows.map((r) => ({
+      ...r,
+      isRental: r.account_type === 'Rental',
+      isVerified: isVerified(r),
+      location: locationOf(r.address),
+    })),
+  };
+}
+
+// Full page.
+router.get('/', async (req, res, next) => {
+  try {
+    res.render('sellers/index', { title: 'Sellers', ...(await loadDirectory('', req.query.filter, req.query.sort, 1)) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Search, filter buttons, sort buttons and pages: only the results part.
+router.get('/results', async (req, res, next) => {
+  try {
+    if (!req.get('HX-Request')) return res.redirect('/sellers');
+    res.render('partials/seller-results', {
+      layout: false, ...(await loadDirectory(req.query.q, req.query.filter, req.query.sort, req.query.page)),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.get('/:id(\\d+)', async (req, res, next) => {
   try {

@@ -1,0 +1,14 @@
+<div class="eyebrow">Marketplace</div>
+<h1 class="mb-1">Sellers</h1>
+<p class="text-muted">Every supplier and rental partner on Project Flow, with the rating from finished orders. Open a seller to see
+  all their products. The Verified badge means the Admin checked the company.</p>
+
+<div class="search-box mb-3">
+  {{> search-icon}}
+  <input id="seller-search" type="search" name="q" maxlength="100" class="form-control"
+         placeholder="Search by company, city or product..."
+         hx-get="/sellers/results" hx-trigger="input changed delay:300ms, search"
+         hx-target="#seller-results" hx-swap="outerHTML" hx-include="#seller-filter, #seller-sort">
+</div>
+
+{{> seller-results}}
