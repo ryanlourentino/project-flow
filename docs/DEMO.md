@@ -3,6 +3,7 @@
 Live demo of Project Flow, about 7 minutes. Start from a fresh database (`docker compose down -v`, then
 `docker compose up --build`) and open http://localhost:3000. Use two browser windows (or one normal and one private
 window) so two people can be logged in at once.
+The app needs no internet: Bootstrap, htmx and the fonts are served from `public/vendor`, and receipts are read on the server.
 
 ## Accounts
 
